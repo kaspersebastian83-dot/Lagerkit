@@ -168,7 +168,8 @@ await at('unlesbare oder neuere Datei wird nie überschrieben', async () => {
   P.txt = JSON.stringify({ format: 'spektron-lagerkit-ohne-projekt', version: 2, proben: [] });
   await assert.rejects(K.sicherSchreiben(P.io, 'ohne', { eintraege: [{ id: 'x', nr: 1, geaendert: 'z' }] }, { warten: 0 }), /neueren LagerKit-Fassung/);
   assert.match(P.txt, /"version":2/);
-  assert.equal(K.dateiLesen('projekt', JSON.stringify({ format: 'spektron-lagerkit', version: 2, proben: [] })).neuer, true, 'Projektdatei neuer → nur ansehen');
+  // ab 0.3.0 liest LagerKit Projektdateien der Fassung 2 (mit Übergabe ans Labor) – neuer ist erst Fassung 3
+  assert.equal(K.dateiLesen('projekt', JSON.stringify({ format: 'spektron-lagerkit', version: 3, proben: [] })).neuer, true, 'Projektdatei neuer → nur ansehen');
 });
 await at('immer wieder überschrieben: nach 4 Versuchen Fehler statt Stillschweigen', async () => {
   const P = platte();

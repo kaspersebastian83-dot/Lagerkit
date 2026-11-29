@@ -35,7 +35,9 @@ jobs:
           LAGERKIT_PZ_PFLICHT: '1'
       - name: Kern 0.2.0 – Inventur, Erinnerung, Blanko-Nummern mit zweitem PC, Beleg, 0.1.0 ↔ 0.2.0
         run: node tests/kern-020.cjs
-      - name: Spektron-Look, spektron-ordner.js, Offline-Dateien, kein Netz, Farbe
+      - name: Kern 0.3.0 – Ans Labor geben (Stände aus LabelKit/ResultKit, Rest wartet, Frist anderes Projekt, Fassung 2, 0.2.0 ↔ 0.3.0)
+        run: node tests/kern-030.cjs
+      - name: Spektron-Look, spektron-ordner.js und laborauftraege.js byte-gleich, Offline-Dateien, kein Netz, Farbe
         run: node tests/dateien.cjs
         env:
           LAGERKIT_LOOK_PFLICHT: '1'
@@ -46,6 +48,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # 0.3.0: LagerKit 0.2.0 (7914edc) als „altes Fenster“ im Browsertest
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -63,6 +67,12 @@ jobs:
         run: node tests/browser-020.cjs
         env:
           LANG: C.UTF-8
+          LAGERKIT_BILDER: bilder
+      - name: 0.3.0 – Ans Labor geben (selbes/anderes Projekt), Stände aus LabelKit, Zurücknehmen, Einsammeln, Inventur, altes 0.2.0-Fenster
+        run: node tests/browser-030.cjs
+        env:
+          LANG: C.UTF-8
+          LAGERKIT_ALT_PFLICHT: '1'
           LAGERKIT_BILDER: bilder
       - uses: actions/upload-artifact@v5
         if: failure()
