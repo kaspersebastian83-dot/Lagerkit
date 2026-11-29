@@ -2886,7 +2886,7 @@ function laborZustand(p, quellen, eigen, ctx, heute) {
     if (u.nach && q && Array.isArray(q.brief)) {
       const b = q.brief.find(x => x && x.id === u.id);
       e.angekommen = !!b; e.zielAufgehoben = !!(b && b.aufgehoben && !u.aufgehoben);
-    }
+    } else if (u.nach && q && q.briefFehler) { e.angekommen = false; e.briefFehler = q.briefFehler; }   // nicht lesbar: unbekannt → gelb + „noch einmal“ (Codex)
     if (st.stand === 'aufgehoben') return e;
     if (u.nach && st.stand !== 'storniert' && ueb && ueb > uebergabeZiel) uebergabeZiel = ueb;   // L1
     if (st.stand === 'offen' || st.stand === 'unbekannt' || st.stand === 'widerspruch') haelt = true;   // nicht entsorgen, nicht einsammeln
@@ -2928,7 +2928,8 @@ function laborHinweise(lz, heute) {
     if (e.stand === 'widerspruch') { aus.push({ gelb: true, id: e.id, art: 'widerspruch', text: 'Übergabe in LagerKit zurückgenommen, in LabelKit' + (e.nachNr ? ' (Projekt ' + e.nachNr + ')' : '') + ' aber als ' + (e.proben || []).join(', ') + ' übernommen – bitte klären (soll sie nicht ans Labor: dort stornieren); bis dahin wird die Probe nicht entsorgt' }); continue; }
     if (e.stand === 'aufgehoben') continue;
     const wo = e.nachNr ? ' im Projekt ' + e.nachNr : '';
-    if (e.nachNr && e.angekommen === false) aus.push({ gelb: true, id: e.id, art: 'ankommen', text: 'Übergabe noch nicht im Projekt ' + e.nachNr + ' angekommen' });
+    if (e.nachNr && e.angekommen === false) aus.push({ gelb: true, id: e.id, art: 'ankommen', text: e.briefFehler ? 'Die LagerKit-Datei im Projekt ' + e.nachNr + ' ist nicht lesbar (' + e.briefFehler + ') – ob die Übergabe dort angekommen ist, ist unbekannt'
+      : 'Übergabe noch nicht im Projekt ' + e.nachNr + ' angekommen' });
     if (e.zielAufgehoben) aus.push({ gelb: true, id: e.id, art: 'zurueck', text: 'Zurücknehmen noch nicht ganz gespeichert' });
     if (e.stand === 'offen' && e.tag && plusTage(e.tag, LABOR_OFFEN_TAGE) < t) aus.push({ gelb: true, id: e.id, art: 'offen', text: 'seit ' + de(e.tag) + ' nicht in LabelKit übernommen' + wo });
     if (e.stand === 'unbekannt') aus.push({ gelb: true, id: e.id, art: 'unbekannt', text: 'Stand der Übergabe unbekannt' + wo + ': ' + (e.grund || '') + ' – sicherheitshalber wie „soll ans Labor“' });

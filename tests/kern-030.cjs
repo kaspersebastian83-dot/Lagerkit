@@ -179,6 +179,10 @@ t('Anderes Projekt: Stand aus dem Zielprojekt, Frist – das spätere Datum gilt
   // nicht angekommen (Briefkasten im Ziel ohne den Eintrag) → gelb
   lz = K.laborZustand(p, new Map([[ZIEL, quelle(ziel, { brief: [] })]]), ORD, CTX, '2026-12-01');
   assert.match(K.laborHinweise(lz, '2026-12-01').find(h => h.art === 'ankommen').text, /noch nicht im Projekt 26\.1001 angekommen/);
+  // Briefkasten im Ziel nicht lesbar → ebenfalls gelb, „unbekannt“ (Codex-Review)
+  lz = K.laborZustand(p, new Map([[ZIEL, quelle(ziel, { brief: null, briefFehler: 'kein gültiges JSON' })]]), ORD, CTX, '2026-12-01');
+  assert.equal(lz.eintraege[0].angekommen, false);
+  assert.match(K.laborHinweise(lz, '2026-12-01').find(h => h.art === 'ankommen').text, /im Projekt 26\.1001 ist nicht lesbar \(kein gültiges JSON\)/);
   // Index-Eintrag
   const k = K.kurzProbe(p, CTX, { ordner: ORD, quellen: qs(''), heute: '2026-12-20' });
   assert.deepEqual([k.labor.projekt, k.labor.probe, k.labor.art, k.labor.wartet], ['26.1001', 'P1', 'teil', true]);
