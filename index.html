@@ -2850,7 +2850,12 @@ const uebergaben = p => ((p && p.ansLabor) || []).filter(u => u && u.id && (u.ar
 /** Stand einer Übergabe. q = Quelle des Projekts, in das sie ging: { lk: laborproben|null, lkFehler, mehrere, ergebnis: Set, uebergabe, brief: [Briefkasten]|null, briefFehler }
     → { stand: aufgehoben|offen|unbekannt|lk|labor|ergebnis|storniert|doppelt, probe, nr, auftrag, proben, grund } */
 function uebergabeStand(u, q) {
-  if (u.aufgehoben) return { stand: 'aufgehoben' };
+  if (u.aufgehoben) {
+    // zurückgenommen – trägt in LabelKit trotzdem eine (nicht stornierte) Probe die Kennung (übernommen und erst später gespeichert,
+    // oder Storno in LabelKit aufgehoben), ist das ein Widerspruch: Probe halten, gelbe Zeile, ein Mensch klärt (Review 0.3.0)
+    const w = q && !q.lkFehler ? (q.lk || []).filter(x => x && x.ausLager && x.ausLager.id === u.id && !x.storniert && x.liste !== 'brandgeruchProben') : [];
+    return w.length ? { stand: 'widerspruch', probe: w[0].label, nr: w[0].nr, proben: w.map(x => x.label) } : { stand: 'aufgehoben' };
+  }
   if (!q) return { stand: 'unbekannt', grund: 'Projekt nicht gelesen' };
   if (q.lkFehler) return { stand: 'unbekannt', grund: 'LabelKit-Datei nicht lesbar (' + q.lkFehler + ')' };
   const treffer = (q.lk || []).filter(x => x && x.ausLager && x.ausLager.id === u.id && x.liste !== 'brandgeruchProben');
@@ -2884,7 +2889,7 @@ function laborZustand(p, quellen, eigen, ctx, heute) {
     }
     if (st.stand === 'aufgehoben') return e;
     if (u.nach && st.stand !== 'storniert' && ueb && ueb > uebergabeZiel) uebergabeZiel = ueb;   // L1
-    if (st.stand === 'offen' || st.stand === 'unbekannt') haelt = true;                          // nicht entsorgen, nicht einsammeln
+    if (st.stand === 'offen' || st.stand === 'unbekannt' || st.stand === 'widerspruch') haelt = true;   // nicht entsorgen, nicht einsammeln
     else if (u.art === 'ganz' && WEG.has(st.stand)) imRegal = false;
     else if (u.art === 'ganz' && st.stand === 'storniert') haelt = true;                         // Frage „liegt sie wieder im Regal?“
     else if (u.art === 'teil' && (WEG.has(st.stand))) {
@@ -2909,6 +2914,7 @@ function ansLaborGrund(p, z) {
   const lz = z && z.labor;
   for (const e of (lz && lz.eintraege) || []) {
     if (e.stand === 'aufgehoben') continue;
+    if (e.stand === 'widerspruch') return 'Eine zurückgenommene Übergabe steht in LabelKit als ' + (e.probe || 'Probe') + ' – bitte erst klären.';
     if (e.stand === 'offen' || e.stand === 'unbekannt') return 'Eine Übergabe ans Labor ist noch offen (nicht in LabelKit übernommen).';
     if (e.art === 'ganz' && e.stand === 'storniert') return 'Die Übergabe wurde in LabelKit storniert – bitte erst beantworten, ob die Probe wieder im Regal liegt.';
     if (e.art === 'ganz' && e.stand !== 'storniert') return 'Die Probe ist ganz ans Labor gegeben.';
@@ -2919,6 +2925,7 @@ function ansLaborGrund(p, z) {
 function laborHinweise(lz, heute) {
   const t = heute || heuteTag(), aus = [];
   for (const e of (lz && lz.eintraege) || []) {
+    if (e.stand === 'widerspruch') { aus.push({ gelb: true, id: e.id, art: 'widerspruch', text: 'Übergabe in LagerKit zurückgenommen, in LabelKit' + (e.nachNr ? ' (Projekt ' + e.nachNr + ')' : '') + ' aber als ' + (e.proben || []).join(', ') + ' übernommen – bitte klären (soll sie nicht ans Labor: dort stornieren); bis dahin wird die Probe nicht entsorgt' }); continue; }
     if (e.stand === 'aufgehoben') continue;
     const wo = e.nachNr ? ' im Projekt ' + e.nachNr : '';
     if (e.nachNr && e.angekommen === false) aus.push({ gelb: true, id: e.id, art: 'ankommen', text: 'Übergabe noch nicht im Projekt ' + e.nachNr + ' angekommen' });
@@ -2946,13 +2953,14 @@ function laborText(e) {
     case 'doppelt': return teil + 'zweimal übernommen' + wo;
     case 'storniert': return teil + 'Übergabe storniert' + wo;
     case 'aufgehoben': return teil + 'Übergabe zurückgenommen';
+    case 'widerspruch': return teil + 'zurückgenommen, aber in LabelKit übernommen' + wo + pr;
   }
   return '';
 }
 /** Für den Index: was die Übersicht und die Projektzentrale brauchen (nur Anzeige – jederzeit neu gerechnet) */
 function laborKurz(lz) {
   if (!lz) return null;
-  const aktiv = lz.eintraege.filter(e => e.stand !== 'aufgehoben'), h = aktiv[aktiv.length - 1] || lz.eintraege[lz.eintraege.length - 1];
+  const aktiv = lz.eintraege.filter(e => e.stand !== 'aufgehoben'), h = aktiv[aktiv.length - 1] || lz.eintraege[lz.eintraege.length - 1];   // (widerspruch zählt als aktiv)
   return { art: h.art, stand: h.stand, probe: h.probe || '', auftrag: h.auftrag || '', projekt: h.nachNr || '', imRegal: lz.imRegal, haelt: lz.haelt, wartet: lz.wartet,
     eintraege: lz.eintraege.map(e => { const o = { id: e.id, art: e.art, stand: e.stand, tag: e.tag, nr: e.nr || 0, probe: e.probe || '', auftrag: e.auftrag || '', nachNr: e.nachNr, ordner: e.ordner, wartet: !!e.wartet };
       for (const k of ['grund', 'proben', 'angekommen', 'zielAufgehoben']) if (e[k] !== undefined && e[k] !== false) o[k] = e[k];
@@ -3464,7 +3472,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 const APP_VERSION = '0.3.0';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
-  ['0.3.0', '29.11.2026', 'Ans Labor geben: eine Rückstellprobe ganz oder einen Teil ans Labor geben – im selben oder in einem anderen Projekt; LabelKit übernimmt sie mit einem Klick als neue Probe. LagerKit liest danach LabelKit und ResultKit und zeigt „soll ans Labor“, „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“ (nie gespeichert, jedes Mal neu gelesen). Was offen ist, lässt sich nicht entsorgen oder einsammeln; ein Rest im Regal wartet, bis der Bericht ans Büro gegangen ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Eine Projektdatei mit Übergabe wird als neue Fassung gespeichert – ein altes LagerKit-Fenster kann sie nur noch ansehen. Inventur kennt „beim Labor, liegt aber hier“. „📘 Handbuch“ unter „Mehr …“.'],
+  ['0.3.0', '29.11.2026', 'Ans Labor geben: eine Rückstellprobe ganz oder einen Teil ans Labor geben – im selben oder in einem anderen Projekt; LabelKit übernimmt sie mit einem Klick als neue Probe. LagerKit liest danach LabelKit und ResultKit und zeigt „soll ans Labor“, „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“ (nie gespeichert, jedes Mal neu gelesen). Was offen ist, lässt sich nicht entsorgen oder einsammeln; ein Rest im Regal wartet, bis der Bericht ans Büro gegangen ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Eine Projektdatei mit Übergabe wird als neue Fassung gespeichert – ein altes LagerKit-Fenster kann sie nur noch ansehen. Inventur kennt „beim Labor, liegt aber hier“. „📘 Handbuch“ unter „Mehr …“. Sicherheitsnetz: eine zurückgenommene Übergabe, die LabelKit doch übernommen hat, wird gelb gemeldet und die Probe nicht entsorgt; solange eine Übergabe offen ist, bleiben die Texte fest.'],
   ['0.2.0', '21.11.2026', 'Inventur: Regal Platz für Platz prüfen (Platz scannen, Proben scannen, „Platz fertig“) – beim Prüfen bucht ein Scan nie um; danach jede Korrektur mit einem Klick und Namen; gespeichert und druckbar; „zuletzt geprüft“ je Platz und eine ruhige Erinnerung nach drei Monaten. Blanko-Etiketten mit eigenen Nummern (LKB0001 …), vor dem Druck sicher für alle PCs reserviert; ein freies Blanko-Etikett scannen legt eine neue Rückstellprobe an, die über beide Codes gefunden wird. Einsammeln mit „wohin“ (Restmüll, Gefährlicher Abfall, Asbestabfall, zurück an Auftraggeber, Sonstiges); jedes „Eintragen“ legt die Entsorgungsliste als festen Beleg ab, unter „Entsorgt“ anzusehen und zu drucken.'],
   ['0.1.0', '21.11.2026', 'Erste Fassung: Rückstellproben je Projekt erfassen (auch aus den LabelKit-Proben), Etikett mit QR-Code auf dem LabelKit-Bogen, Frist ab Übergabe des Berichts (sonst vorläufig ab Probenahme), Lager-Übersicht mit Regalplätzen, Fällige einsammeln mit Entsorgungsliste, Verlängern und Sperren mit Name und Grund, Herkunft unklar und Aufräumtag, Scannen mit USB-Handscanner (Proben und Regalplätze).'],
 ];
@@ -4180,6 +4188,9 @@ const asbestP = p => !!(p.quelle && S.p && S.p.info.asbest.has(String(p.quelle.l
 const lzP = p => S.p && K.uebergaben(p).length ? K.laborZustand(p, S.p.quellen || null, S.p.name, ctxP(), heute()) : null;
 const zP = p => K.zustand(p, ctxP(), undefined, lzP(p));
 const ctxPr = p => K.laborCtx(ctxP(), lzP(p));
+/** Texte, die LabelKit beim Übernehmen vorbelegt, bleiben fest, solange eine Übergabe offen ist (sonst ginge der alte Stand ans Labor) */
+const TEXT_FEST = ['was', 'ort', 'attribute', 'probenahme', 'unbekannt'];
+const textFest = p => { const lz = lzP(p); return !!(lz && lz.eintraege.some(e => e.stand === 'offen' || e.stand === 'unbekannt')); };
 /** Fehlende Pflichtangaben (gelb, kein Etikett) */
 function luecken(p) {
   const l = [];
@@ -4315,15 +4326,15 @@ function fristZelle(p, ctx, ro) {
     ${ro || p.storniert || z.entsorgt ? '' : `<div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="frist-aendern" data-id="${esc(p.id)}">ändern …</button></div>${K.ansLaborGrund(p, z) ? '' : `<div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="ans-labor" data-id="${esc(p.id)}">Ans Labor geben …</button></div>`}`}`;
 }
 function zeileHtml(p, ctx, ro) {
-  const lk = !!p.quelle, aus = ro || p.storniert || !!K.entsorgt(p), l = luecken(p), gelb = k => !aus && l.includes(k) ? ' luecke' : '';
+  const lk = !!p.quelle || textFest(p), aus = ro || p.storniert || !!K.entsorgt(p), l = luecken(p), gelb = k => !aus && l.includes(k) ? ' luecke' : '';
   const cls = (p.storniert ? 'storno' : K.entsorgt(p) ? 'grau' : '') + (S.p.gewaehlt === p.id ? ' gewaehlt' : '') + (S.p.markiert === p.id && performance.now() < S.p.markiertBis ? ' blitz' : '');
   const ein = (feld, wert, extra) => `<input type="text" data-feld="${feld}" data-id="${esc(p.id)}" value="${esc(wert)}" ${extra || ''} class="${gelb(feldName[feld])}${extra && extra.includes('kurz') ? ' kurz' : ''}" aria-label="${feldName[feld]}, R${p.nr}">`;
-  const lkInfo = lk ? `<div class="quelle">Rest von ${esc(p.quelle.titel || 'Probe ' + p.quelle.nr)} · aus LabelKit${lkVon(p) && lkVon(p).storniert ? ' · <b style="color:#8c2d22">in LabelKit storniert</b>' : ''}</div>` : '';
+  const lkInfo = p.quelle ? `<div class="quelle">Rest von ${esc(p.quelle.titel || 'Probe ' + p.quelle.nr)} · aus LabelKit${lkVon(p) && lkVon(p).storniert ? ' · <b style="color:#8c2d22">in LabelKit storniert</b>' : ''}</div>` : '';
   const ro2 = (v, k) => `<div class="ro${gelb(k)}">${esc(v || '–')}</div>`;
   return `<tr data-probe="${esc(p.id)}" class="${cls}" data-aktion="waehlen" data-id="${esc(p.id)}">
     <td><div class="nr" style="font-size:16px">R${p.nr}</div>${nrStatus(p)}</td>
     <td>${lk || aus ? `<div class="fett">${esc(p.was || '–')}</div>` : ein('was', p.was, 'placeholder="z. B. Brandschutt"')}${lkInfo}</td>
-    <td>${lk || aus ? ro2(p.ort, 'Raum/Ort') + (lk ? '<div class="klein">in LabelKit ändern</div>' : '') : ein('ort', p.ort, 'list="dlOrte" placeholder="z. B. Haus A, KG Flur, Boden"')}</td>
+    <td>${lk || aus ? ro2(p.ort, 'Raum/Ort') + (p.quelle ? '<div class="klein">in LabelKit ändern</div>' : lk ? '<div class="klein">fest, solange die Übergabe ans Labor offen ist</div>' : '') : ein('ort', p.ort, 'list="dlOrte" placeholder="z. B. Haus A, KG Flur, Boden"')}</td>
     <td>${aus ? esc(p.art) : `<select data-feld="art" data-id="${esc(p.id)}" aria-label="Art, R${p.nr}">${K.ARTEN.map(a => `<option${a === p.art ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`}</td>
     <td>${lk || aus ? ro2(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme), 'Probenahme') : ein('probenahme', p.probenahmeUnbekannt ? '' : de(p.probenahme), 'placeholder="TT.MM.JJJJ" style="width:110px"' + (p.probenahmeUnbekannt ? ' disabled' : '')) + `<label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`}</td>
     <td>${aus ? esc(p.von) : `<input type="text" data-feld="von" data-id="${esc(p.id)}" value="${esc(p.von)}" list="dlKuerzel" class="kuerzel" aria-label="Genommen von, R${p.nr}">`}</td>
@@ -4336,7 +4347,7 @@ const feldName = { was: 'Was', ort: 'Raum/Ort', probenahme: 'Probenahme', von: '
 function etikettStand(p) { return [p.was, p.ort, p.attribute, p.probenahme, p.probenahmeUnbekannt, p.von, p.platz, K.frist(p, ctxPr(p)).bis, asbestP(p), !!p.verdacht].join('|'); }
 function neuDruckenNoetig(p) { const g = K.letzter(p.gedruckt); return !!(g && g.stand && g.stand !== etikettStand(p) && !p.storniert && !K.entsorgt(p)); }
 function detailHtml(p, ctx, ro) {
-  const aus = ro || p.storniert || !!K.entsorgt(p), lk = !!p.quelle, z = zP(p), labGrund = K.ansLaborGrund(p, z);
+  const aus = ro || p.storniert || !!K.entsorgt(p), lk = !!p.quelle || textFest(p), z = zP(p), labGrund = K.ansLaborGrund(p, z);
   const verlauf = [
     ...(p.fristen || []).map(f => [f.am, `Aufbewahren bis ${de(f.bis)} ${f.art === 'verlaengert' ? 'verlängert' : 'von Hand gesetzt'} – ${esc(f.warum)} (${esc(nameVon(f.wer))})`]),
     ...(p.sperren || []).flatMap(s => [[s.am, `Gesperrt „nicht entsorgen“ – ${esc(s.warum)} (${esc(nameVon(s.wer))})`]].concat(s.aufgehoben ? [[s.aufgehoben.am, `Sperre aufgehoben – ${esc(s.aufgehoben.warum)} (${esc(nameVon(s.aufgehoben.wer))})`]] : [])),
@@ -4350,11 +4361,11 @@ function detailHtml(p, ctx, ro) {
       .concat(u.aufgehoben ? [[u.aufgehoben.am, `Übergabe ans Labor zurückgenommen – ${esc(u.aufgehoben.warum || '')} (${esc(nameVon(u.aufgehoben.wer))})`]] : [])),
   ].sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const f = (feld, label, breite) => `<label class="f">${label}<input type="text" data-feld="${feld}" data-id="${esc(p.id)}" value="${esc(p[feld])}" style="width:${breite}"${aus || (lk && feld === 'attribute') ? ' disabled' : ''}></label>`;
-  return `<div class="detail" id="detail"><div class="ueber">Ausgewählt: R${p.nr}${lk ? ' · Rest von ' + esc(p.quelle.titel) : ''} · <span class="mono" style="letter-spacing:0;text-transform:none">${esc(p.code || K.rCode(S.p.nr, p.nr))}</span>${K.blankoCodes(p).length ? ` · Blanko-Etikett <span class="mono" style="letter-spacing:0;text-transform:none">${K.blankoCodes(p).map(esc).join(', ')}</span>` : ''}</div>
+  return `<div class="detail" id="detail"><div class="ueber">Ausgewählt: R${p.nr}${p.quelle ? ' · Rest von ' + esc(p.quelle.titel) : ''} · <span class="mono" style="letter-spacing:0;text-transform:none">${esc(p.code || K.rCode(S.p.nr, p.nr))}</span>${K.blankoCodes(p).length ? ` · Blanko-Etikett <span class="mono" style="letter-spacing:0;text-transform:none">${K.blankoCodes(p).map(esc).join(', ')}</span>` : ''}</div>
     ${K.blankoCodes(p).length && !p.nrFest && !p.storniert && !K.entsorgt(p) ? '<div class="leise" style="font-size:13px">Die Probe trägt ein Blanko-Etikett – ein Scan findet sie darüber. Ein LagerKit-Etikett zum Überkleben ist freiwillig.</div>' : ''}
     ${neuDruckenNoetig(p) ? `<div class="meldung warn"><span>Seit dem Druck hat sich etwas geändert, das auf dem Etikett steht.</span><button type="button" class="sp-knopf" data-aktion="drucken-eine" data-id="${esc(p.id)}">Etikett neu drucken</button></div>` : ''}
     <div class="felder">
-      ${f('attribute', 'Oberfläche / Attribute' + (lk ? ' (aus LabelKit)' : ''), '240px')}
+      ${f('attribute', 'Oberfläche / Attribute' + (p.quelle ? ' (aus LabelKit)' : lk ? ' (fest – Übergabe offen)' : ''), '240px')}
       <label class="f">Behälter<select data-feld="behaelter" data-id="${esc(p.id)}"${aus ? ' disabled' : ''}><option value="">–</option>${K.BEHAELTER.map(x => `<option${x === p.behaelter ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="f" style="flex:1 1 260px">Notiz / warum aufbewahrt<input type="text" data-feld="notiz" data-id="${esc(p.id)}" value="${esc(p.notiz)}"${aus ? ' disabled' : ''}></label>
       <label class="haken"><input type="checkbox" data-feld="verdacht" data-id="${esc(p.id)}"${p.verdacht ? ' checked' : ''}${aus ? ' disabled' : ''}> Asbest / schadstoffhaltig (Verdacht)</label>
@@ -4403,6 +4414,7 @@ document.addEventListener('input', e => {
   const t = e.target; if (S.ansicht !== 'projekt' || !t.dataset || !t.dataset.feld) return;
   const p = probeVon(t.dataset.id); if (!p || S.p.nurLesen) return;
   const k = t.dataset.feld;
+  if (TEXT_FEST.includes(k) && textFest(p)) return;
   if (k === 'was' || k === 'ort' || k === 'von' || k === 'attribute' || k === 'notiz') { p[k] = K.text(t.value, 300); geaendert(p); }
   if (k === 'probenahme') { const d = K.ausDe(t.value); if (d || !t.value.trim()) { p.probenahme = d; geaendert(p); } }
 });
@@ -4410,6 +4422,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (S.ansicht !== 'projekt' || !t.dataset || !t.dataset.feld) return;
   const p = probeVon(t.dataset.id); if (!p || S.p.nurLesen) return;
   const k = t.dataset.feld;
+  if (TEXT_FEST.includes(k) && textFest(p)) { toast('Fest, solange die Übergabe ans Labor offen ist – erst zurücknehmen.', 'schlecht'); neuZeichnen(); return; }
   if (k === 'art' || k === 'behaelter') p[k] = t.value;
   else if (k === 'platz') { p.platz = t.value; if (t.value) lokal.set('lagerkit-letzter-platz', t.value); }
   else if (k === 'verdacht') p.verdacht = t.checked;
@@ -4493,7 +4506,8 @@ async function aendern(ziele, fn, opt) {
         for (const z of zs) { const u0 = uProbe(z.id), u = JSON.parse(JSON.stringify(u0 || null)); if (!u) { fehler.push('Probe nicht gefunden'); continue; } if (fn(u, am, z) === false) continue; u.geaendert = am; u._basis = u0; geaenderte.push(u); ok.push(z); }
         if (geaenderte.length) await nacheinander('ohne', () => gemeinsamSchreiben('ohne', { eintraege: geaenderte }));
       } else if (S.p && S.p.name === k) {
-        if (opt.labor) { S.p.quellen = await laborQuellen({ proben: S.p.proben }, { name: S.p.name, dir: S.p.dir, info: S.p.info }); for (const z of zs) { z.quellen = S.p.quellen; z.ordner = z.ordner || k; } }
+        if (opt.labor) { try { const neu = await projektInfo(S.p.dir, true); S.p.info = Object.assign(neu, { pj: S.p.info.pj }); } catch (e) { /* bleibt */ }
+          S.p.quellen = await laborQuellen({ proben: S.p.proben }, { name: S.p.name, dir: S.p.dir, info: S.p.info }); for (const z of zs) { z.quellen = S.p.quellen; z.ordner = z.ordner || k; } }
         for (const z of zs) { const p = probeVon(z.id); if (!p) { fehler.push('Probe nicht gefunden'); continue; } if (fn(p, am, z) === false) continue; geaendert(p); ok.push(z); }
         await projektSpeichern();
         if (S.p.speichernFehler) throw new Error(S.p.speichernFehler);
@@ -4584,6 +4598,8 @@ function zielBriefAendern(ordner, fn) {
     const io = { lesen: () => leseText(ld, name), schreiben: t => schreibeText(ld, name, t), warten };
     const vorher = K.dateiLesen('projekt', await io.lesen());
     if (vorher && vorher.kaputt) throw new Error(vorher.neuer ? 'die LagerKit-Datei dort stammt aus einer neueren Fassung' : 'die LagerKit-Datei dort ist nicht lesbar (' + vorher.kaputt + ')');
+    const fremdNr = vorher && vorher.projekt && vorher.projekt.nr && String(vorher.projekt.nr).trim() !== nr ? String(vorher.projekt.nr) : '';
+    if (fremdNr) throw new Error('die LagerKit-Datei dort gehört laut Inhalt zu Projekt ' + fremdNr + ' – LagerKit schreibt nicht hinein');
     const d = ((vorher && vorher.ansLabor) || []).find(x => x.id === fn.id) || null, neu = fn(d);
     if (neu === false) return vorher;
     if (d) neu._basis = d;
@@ -4597,7 +4613,11 @@ async function laborNeuLesen() {
   const P = S.p; if (!P) return;
   try { const neu = await projektInfo(P.dir, true); if (S.p === P) P.info = Object.assign(neu, { pj: neu.pj && Object.keys(neu.pj).length ? neu.pj : P.info.pj }); } catch (e) { /* bleibt */ }
   P.quellen = await laborQuellen({ proben: P.proben }, { name: P.name, dir: P.dir, info: P.info });
-  if (K.hatUebergabe(P.lager)) indexAktualisieren(P.dir, P.lager, P.info, null, P.quellen);   // Übersicht und Projektzentrale nachziehen
+  if (K.hatUebergabe(P.lager)) {   // Übersicht und Projektzentrale nachziehen – nur wenn sich ein Stand geändert hat (Netzlaufwerk schonen)
+    const alt = (S.index.projekte || []).find(x => x.id === P.name), e = await eintragBilden(P.dir, P.name, P.lager, P.info, alt ? alt.stand : null, P.quellen);
+    const labor = x => JSON.stringify(((x && x.proben) || []).map(k => [k.id, k.labor || null, k.bis]));
+    if (!alt || labor(alt) !== labor(e)) indexAktualisieren(P.dir, P.lager, P.info, alt ? alt.stand : null, P.quellen);
+  }
   if (S.p === P) neuZeichnen();
 }
 async function ansLaborDialog(p) {
@@ -4643,6 +4663,11 @@ async function ansLaborDialog(p) {
 /** Übergabe anlegen: erst an der Probe (Ursprung), bei anderem Projekt danach der Briefkasten dort. → { fehler } | { ok } */
 async function uebergabeAnlegen(probeId, o) {
   const P = S.p, p = probeVon(probeId); if (!P || !p) return { fehler: 'Die Probe gibt es nicht mehr.' };
+  // frisch von der Platte: hat ein anderer PC inzwischen eine Übergabe angelegt? (sonst zwei „ganz“ – Review 0.3.0)
+  try {
+    const { lager } = await lagerLesen(P.dir, P.nr), d = lager && !lager.kaputt ? (lager.proben || []).find(x => x.id === p.id) : null;
+    if (d) { const neu = (d.ansLabor || []).filter(x => x && !(p.ansLabor || []).some(y => y.id === x.id)); if (neu.length) { p.ansLabor = (p.ansLabor || []).concat(neu); await laborNeuLesen(); } }
+  } catch (e) { /* weiter mit dem Stand im Fenster */ }
   const grund = K.ansLaborGrund(p, zP(p)); if (grund) return { fehler: grund };
   const am = jetzt(), u = { id: K.neueId(), art: o.art, am, wer: o.wer };
   if (o.untersuchen) u.untersuchen = o.untersuchen;
@@ -4654,10 +4679,11 @@ async function uebergabeAnlegen(probeId, o) {
   if (!o.nach) P.brief.set(b.id, b);
   geaendert(p);
   await projektSpeichern(P);
-  if (P.speichernFehler) {   // nicht gespeichert: Übergabe wieder weg (es wurde nichts geschrieben, was LabelKit sehen könnte)
-    const q = probeVon(probeId); if (q) { q.ansLabor = (q.ansLabor || []).filter(x => x.id !== u.id); geaendert(q, true); }
-    P.brief.delete(b.id);
-    return { fehler: 'Nicht gespeichert: ' + P.speichernFehler };
+  if (P.speichernFehler) {
+    // Nicht sicher gespeichert. Die Übergabe bleibt im Fenster (sie kann schon auf der Platte stehen, z. B. wenn nur das Zurücklesen
+    // scheiterte) – LagerKit versucht es weiter („Noch einmal“ unten links); ins andere Projekt wird erst danach geschrieben.
+    neuZeichnen();
+    return { fehler: 'Noch nicht sicher gespeichert (' + P.speichernFehler + '). Die Übergabe steht an der Probe – unten links „Noch einmal“; ' + (o.nach ? 'danach in der Karte „noch einmal ins Projekt …“.' : 'danach LabelKit öffnen.') };
   }
   let ziel = '';
   if (o.nach) {
@@ -4703,6 +4729,7 @@ async function zuruecknehmenSchreiben(probeId, uid, auf) {
   } else {
     const d = (P.lager.ansLabor || []).find(x => x.id === uid);
     if (d && !d.aufgehoben) P.brief.set(uid, Object.assign(JSON.parse(JSON.stringify(d)), { aufgehoben: auf, geaendert: auf.am }));
+    else if (!d) P.brief.set(uid, Object.assign(K.briefEintrag(u, p, P.nr, P.name), { aufgehoben: auf, geaendert: auf.am }));   // Eintrag fehlt oben: trotzdem zurückgenommen schreiben
   }
   p.ansLabor = p.ansLabor.map(x => x.id === uid ? Object.assign({}, x, { aufgehoben: auf }) : x);
   geaendert(p);
@@ -4740,7 +4767,12 @@ function stornoFrageDialog(probeId, uid, ja) {
     { ok: 'Als entsorgt eintragen', pruefen: async fd => {
       const w = werAus(fd); if (w.fehler) return w.fehler;
       const wohin = K.wohinText(String(fd.get('wohin') || ''), '');
-      const r = await aendern([{ id: probeId }], (q, am) => { if (K.entsorgt(q)) return false; q.ereignisse = (q.ereignisse || []).concat(Object.assign({ id: K.neueId(), art: 'entsorgt', wer: w.wer, am, bei: 'ansLabor' }, wohin ? { wohin } : {})); if (wohin) q.wohin = wohin; });
+      let anders = false;
+      const r = await aendern([{ id: probeId }], (q, am, z) => { if (K.entsorgt(q)) return false;
+        const e = (K.laborZustand(q, z.quellen || null, z.ordner || '', ctxP(), heute()) || { eintraege: [] }).eintraege.find(x => x.id === uid);
+        if (!e || e.stand !== 'storniert') { anders = true; return false; }   // frisch geprüft: nicht mehr storniert → nichts eintragen
+        q.ereignisse = (q.ereignisse || []).concat(Object.assign({ id: K.neueId(), art: 'entsorgt', wer: w.wer, am, bei: 'ansLabor' }, wohin ? { wohin } : {})); if (wohin) q.wohin = wohin; }, { labor: true });
+      if (anders) { toast('Der Stand in LabelKit hat sich geändert – nichts eingetragen. Bitte die Karte ansehen.', 'schlecht'); neuZeichnen(); return; }
       nachAenderung(r, 'R' + p.nr + ' als entsorgt eingetragen.');
     } });
 }
@@ -5467,12 +5499,15 @@ async function inventurKorrekturJetzt(prId, art, key) {
   const ziel = it.u ? { u: true, id: it.id } : { ordner: it.ordner, id: it.id };
   const wo = 'Inventur ' + de(K.berlinTag(pr.fertig)) + ' auf ' + (platzName(pr.platz) || pr.platzName);
   const fn = {
-    nichtGefunden: (p, am) => { if (K.entsorgt(p) || K.nichtGefunden(p)) return false; p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'nichtGefunden', bei: 'inventur', wer, am }); },
+    nichtGefunden: (p, am, z) => { if (K.entsorgt(p) || K.nichtGefunden(p)) return false;
+      const lz = K.uebergaben(p).length ? K.laborZustand(p, z.quellen || null, z.ordner || '', { monate: fristMonate(), uebergabe: '' }, heute()) : null;
+      if (lz && lz.imRegal === false) return false;   // 0.3.0: inzwischen ganz beim Labor – fehlt zu Recht
+      p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'nichtGefunden', bei: 'inventur', wer, am }); },
     gefunden: (p, am) => { if (!K.nichtGefunden(p)) return false; p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'gefunden', bei: 'inventur', warum: wo, wer, am }); },
     umbuchen: (p, am) => { if (p.platz === pr.platz || K.entsorgt(p)) return false; p.plaetze = (p.plaetze || []).concat({ id: K.neueId(), von: p.platz || '', nach: pr.platz, wer, warum: wo + ' gefunden', am }); p.platz = pr.platz; },
     zurueck: (p, am) => { if (!K.entsorgt(p)) return false; p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'entsorgtZurueck', bei: 'inventur', wer, warum: 'doch da – ' + wo + ' gefunden', am }); },
   }[art];
-  const r = await aendern([ziel], fn);
+  const r = await aendern([ziel], fn, { labor: art === 'nichtGefunden' });
   if (r.fehler.length) { toast('Nicht gespeichert: ' + r.fehler.map(esc).join(' · '), 'schlecht'); return; }
   const am = jetzt();
   pr.korrekturen = (pr.korrekturen || []).concat({ id: K.neueId(), art, key, titel: itTitel(it), wer, am, erledigt: r.ok.length > 0 });

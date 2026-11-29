@@ -126,6 +126,10 @@ const lkZiel = (id) => ({ version: '5.6.0', gespeichertAm: '2026-11-29T11:00:00.
     assert.match(await page.textContent('#detail'), /soll ans Labor/);
     assert.match(await page.textContent('#detail'), /Zurücknehmen …/);
     assert.ok(!(await page.$('#detail [data-aktion="ans-labor"]')), 'solange offen: keine zweite Übergabe');
+    // Texte bleiben fest, solange offen (sonst ginge der alte Stand ans Labor – Review 0.3.0)
+    assert.equal(await page.isDisabled('#detail input[data-feld="attribute"]'), true, 'Attribute fest');
+    assert.equal(await zeile(2).locator('input[data-feld="was"]').count(), 0, 'Was: nur Anzeige');
+    assert.match(await zeile(2).textContent(), /fest, solange die Übergabe ans Labor offen ist/);
     await bild('1-offen');
 
     /* ---------- 2. LabelKit hat übernommen (Auftrag 2 = P14) → beim Labor ---------- */

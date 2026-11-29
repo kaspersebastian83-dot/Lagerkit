@@ -41,6 +41,14 @@ Plan: Projekt-Doc `claude/lagerkit-0.3.0-plan.md` (Entscheidungen L1–L10, frei
   Index, Einstellungen, Ohne-Projekt, Inventur und Beleg bleiben Fassung 1. **Bitte LagerKit überall neu laden.**
 - Index: je Probe mit Übergabe `labor: { art, stand, probe, auftrag, projekt, imRegal, haelt, wartet, eintraege }` (nur Anzeige).
 - „📘 Handbuch“ unter „Mehr …“ → `../aidkit/#app-lagerkit`.
+- **Nach dem unabhängigen Review:** zurückgenommen, aber in LabelKit doch übernommen (Rennen) → gelb „bitte klären“, die Probe wird
+  bis dahin nicht entsorgt und nicht noch einmal übergeben; vor dem Anlegen einer Übergabe wird die Projektdatei frisch gelesen (zwei PCs
+  → keine zweite „ganz“); scheitert das Speichern, bleibt die Übergabe stehen und LagerKit versucht weiter (kein Zurückdrehen); Was, Ort,
+  Attribute und Probenahme sind fest, solange die Übergabe offen ist; „Nein, entsorgt“ nach Storno und „nicht gefunden“ in der Inventur
+  prüfen den Stand frisch; ins Zielprojekt wird nur geschrieben, wenn dessen LagerKit-Datei zu diesem Projekt gehört; die Übersicht wird
+  beim Zurückkommen nur geschrieben, wenn sich ein Stand geändert hat.
+- **Bekannt:** Ein 0.2.0-Fenster, das die Übersicht neu schreibt, lässt die Labor-Stände dort weg, bis ein 0.3.0-Fenster das Projekt
+  wieder öffnet (nur Anzeige in Übersicht/Projektzentrale; an den Proben geht nichts verloren). Deshalb überall neu laden.
 
 ## 0.2.0 (21.11.2026) – Inventur, Blanko-Etiketten, Entsorgungsliste mit „wohin“
 

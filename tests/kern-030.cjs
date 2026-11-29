@@ -67,7 +67,8 @@ t('Stände: offen · in LabelKit · beim Labor (Kennung / nur Auftrag 1) · Erge
   assert.deepEqual(K.uebergabeStand(u, quelle(zwei)).proben, ['P14', 'P15'], 'zweimal übernommen');
   const zweiEineStorniert = lkMit(d => { d.asbestProben.push(Object.assign(kopie(d.asbestProben[0]), { id: 2, _nr: 15, storniert: { am: 'x' } })); });
   assert.equal(K.uebergabeStand(u, quelle(zweiEineStorniert)).stand, 'labor', 'die stornierte Doppelte zählt nicht');
-  assert.equal(K.uebergabeStand(U({ aufgehoben: { am: 'x', wer: 'Tst', warum: 'doch nicht' } }), quelle(LK)).stand, 'aufgehoben');
+  assert.equal(K.uebergabeStand(U({ aufgehoben: { am: 'x', wer: 'Tst', warum: 'doch nicht' } }), quelle(lkMit(d => { delete d.asbestProben[0].ausLager; }))).stand, 'aufgehoben');
+  assert.equal(K.uebergabeStand(U({ aufgehoben: { am: 'x', wer: 'Tst', warum: 'doch nicht' } }), quelle(LK)).stand, 'widerspruch', 'zurückgenommen, aber in LabelKit übernommen');
 });
 
 /* ---------- ganz ---------- */
@@ -144,7 +145,7 @@ t('Teil: Rest wartet, bis nach dem Tag der Übergabe eine Mitteilung beim Büro 
   assert.equal(K.laborHinweise(lz, '2027-01-05')[0].gelb, false);
   // aufgehoben: wartet nicht
   const pa = probe({ probenahme: '2026-07-01', ansLabor: [U({ art: 'teil', aufgehoben: { am: '2026-11-30T09:00:00Z', wer: 'Tst', warum: 'doch nicht' } })] });
-  lz = K.laborZustand(pa, q(), ORD, { monate: 3, uebergabe: '2026-09-10' }, '2027-01-05');
+  lz = K.laborZustand(pa, new Map([[ORD, quelle(lkMit(d => { delete d.asbestProben[0].ausLager; }))]]), ORD, { monate: 3, uebergabe: '2026-09-10' }, '2027-01-05');
   assert.deepEqual([lz.wartet, lz.haelt, lz.imRegal], [false, false, true]);
   assert.equal(K.ansLaborGrund(pa, { labor: lz }), '', 'nach Zurücknehmen wieder möglich');
   // 6 Monate (eine Konstante)
@@ -191,10 +192,18 @@ t('Zurücknehmen nur solange offen; danach Stand aus LabelKit', () => {
   assert.equal(offen.eintraege[0].stand, 'offen', 'darf zurückgenommen werden (App prüft frisch)');
   const ueb = K.laborZustand(p, new Map([[ORD, quelle(LK)]]), ORD, CTX, '2026-11-30');
   assert.notEqual(ueb.eintraege[0].stand, 'offen', 'übernommen: nicht mehr');
-  // aufgehoben wirkt auch, wenn LabelKit später doch eine Probe mit der Kennung hat (Rennen): Übergabe zählt nicht mehr
+  // Rennen (Review 0.3.0): zurückgenommen, aber LabelKit hat sie doch übernommen → „widerspruch“: Rest hält, gelber Hinweis, nichts entsorgen
   const auf = probe({ ansLabor: [U({ aufgehoben: { am: '2026-11-30T09:00:00Z', wer: 'Tst', warum: 'falsch' } })] });
   const z = K.laborZustand(auf, new Map([[ORD, quelle(LK)]]), ORD, CTX, '2026-11-30');
-  assert.deepEqual([z.imRegal, z.haelt], [true, false]);
+  assert.equal(z.eintraege[0].stand, 'widerspruch');
+  assert.deepEqual([z.imRegal, z.haelt], [true, true]);
+  assert.ok(K.laborHinweise(z, '2026-11-30').some(h => h.art === 'widerspruch'), 'gelber Hinweis');
+  assert.ok(/bitte erst klären/.test(K.ansLaborGrund(auf, { labor: z }) || ''), 'nicht noch einmal ans Labor');
+  // in LabelKit storniert → wirklich aufgehoben
+  const st = K.laborZustand(auf, new Map([[ORD, quelle(lkMit(d => { d.asbestProben[0].storniert = true; }))]]), ORD, CTX, '2026-11-30');
+  assert.deepEqual([st.eintraege[0].stand, st.haelt], ['aufgehoben', false]);
+  // LabelKit nicht lesbar → kein Widerspruch erfunden
+  assert.equal(K.laborZustand(auf, new Map([[ORD, quelle(LK, { lkFehler: 'kaputt' })]]), ORD, CTX, '2026-11-30').eintraege[0].stand, 'aufgehoben');
 });
 
 /* ---------- Datei: Fassung 2 nur mit Übergabe ---------- */
