@@ -11,6 +11,37 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.3.0 (29.11.2026) – Ans Labor geben
+
+Plan: Projekt-Doc `claude/lagerkit-0.3.0-plan.md` (Entscheidungen L1–L10, freigegeben 29.11.2026). Gehört zu LabelKit 5.6.0
+„Aus LagerKit übernehmen“ (gleicher Zweig `ans-labor-geben`); **LabelKit zuerst mergen, direkt danach LagerKit** (L10).
+
+- **Ans Labor geben …** an Zeile und Karte: „Ganz ans Labor“ oder „Teil ans Labor, Rest bleibt“ (keine Vorwahl), „in diesem Projekt“
+  (vorgewählt) oder „in einem anderen Projekt …“ (nur Spektron-Projekte ab 26.0560, deren Ordner es gibt, L7), „Untersuchen auf …“,
+  Alter („genommen 12.08.2026 · 3 Monate alt“), Satz zum Etikett, „Du bist“. Nicht bei entsorgt, storniert, „nicht gefunden“, Herkunft
+  unklar und solange eine Übergabe offen ist; nach „ganz“ keine weitere. Gesperrt darf (die Sperre bleibt). Danach „LabelKit öffnen“
+  mit `#projekt=<Ordner>&lager=<id>`. Die R-Nummer wird dabei fest (sie steht dann in LabelKit).
+- **Schreiben:** erst an der Probe, bei einem anderen Projekt danach der Briefkasten dort (`<Ziel>/_Spektron/LagerKit/<ZielNr>_Lager.json`,
+  sicheres Schreiben; die Probe zieht nie um). Klappt das zweite nicht: gelbe Zeile „noch nicht im Projekt … angekommen“ + „noch einmal“.
+- **Stände** (nie gespeichert, jedes Mal aus LabelKit und ResultKit gelesen – auch im Zielprojekt, nur für Projekte mit Übergabe):
+  soll ans Labor · in LabelKit · beim Labor (gültige Auftragskennung über `laborauftraege.js`; ohne festgehaltene Aufträge die bei einer
+  Übergabe fest gewordene Nummer) · Ergebnis da (`_Ergebnisse.json` mit Werten) · storniert · Stand unbekannt (wie offen, gelb) ·
+  zweimal übernommen (gelb). „Ganz“ wirkt erst nach der Übernahme (L4): bis dahin bleibt die Probe auf ihrem Platz und ist nie fällig;
+  danach zählt sie als „beim Labor“ (nicht im Regal, nicht in der Inventur erwartet). Offen länger als 7 Tage → gelb.
+- **Rest wartet (L2):** Solange ein Teil offen, in LabelKit, beim Labor ist oder ein Ergebnis hat und seit dem Tag der Übergabe ans Labor
+  keine Mitteilung ans Büro ging (eigenes bzw. Zielprojekt; erst ab dem Tag danach), ist der Rest nicht fällig und nicht auf der
+  Einsammel-Liste. Nach 6 Monaten (eine Konstante) gelb – ein Mensch entscheidet.
+- **Frist bei anderem Projekt (L1):** zusätzlich die Übergabe ans Büro im Zielprojekt – das spätere Datum gilt; von Hand geht vor.
+- **Zurücknehmen (L8)** mit Name und Grund, nur solange LabelKit nicht übernommen hat (frisch gelesen); danach nur über Stornieren in
+  LabelKit. In LabelKit storniert (ganz): „liegt die Probe wieder im Regal?“ → zurück auf den Platz / als entsorgt eintragen.
+- **Einsammeln, Scan, Eintragen, Inventur** kennen die Stände (beim Eintragen frisch gelesen); Inventur-Fall „beim Labor – liegt aber
+  hier“ mit „Übergabe prüfen …“ (nichts ändert sich von selbst). „Aus Laborproben übernehmen“ graut Proben aus dem Lager aus.
+- **Fassung 2 (L3):** Eine Projektdatei mit Übergabe (oben oder an einer Probe) wird als `version: 2` geschrieben – ein LagerKit-0.2.0-
+  Fenster öffnet sie nur zum Ansehen und kann dort nichts entsorgen. Ohne Übergabe bleibt sie `version: 1` und byte-gleich wie 0.2.0.
+  Index, Einstellungen, Ohne-Projekt, Inventur und Beleg bleiben Fassung 1. **Bitte LagerKit überall neu laden.**
+- Index: je Probe mit Übergabe `labor: { art, stand, probe, auftrag, projekt, imRegal, haelt, wartet, eintraege }` (nur Anzeige).
+- „📘 Handbuch“ unter „Mehr …“ → `../aidkit/#app-lagerkit`.
+
 ## 0.2.0 (21.11.2026) – Inventur, Blanko-Etiketten, Entsorgungsliste mit „wohin“
 
 Plan: Projekt-Doc `claude/lagerkit-0.2.0-plan.md`, Teil „0.2.0 – nur LagerKit“ (F1–F6). „Ans Labor geben“ kommt mit 0.3.0.
@@ -109,10 +140,11 @@ löschen. Darum alle PCs bald auf 0.2.0 (Seite neu laden).
   vereinigt), schreiben, nach 1,5 s zurücklesen und prüfen, sonst bis zu viermal; eine unlesbare oder neuere Datei wird nie überschrieben.
   Die Projektdatei wird genauso geschrieben. Jede Datei trägt `format`, `version: 1` und `app`; eine neuere Fassung öffnet nur zum Ansehen.
 - Nur gelesen: LabelKit-Datei (über `spektron-ordner.js` `labelkitWahl` – eine Datei eines anderen Projekts nie, LabelKit-Regel m2),
-  `_Projekt.json`, `_Ergebnisse.json`, BüroKit-Aufgaben, `_Spektron-Mitarbeiter.json`.
-- Für 0.2.0 vorbereitet (ohne Formatbruch): `ansLabor` in der Projektdatei, je Probe `codes` (zweiter Code, Blanko-Etiketten) und `wohin`.
+  `_Projekt.json`, `_Ergebnisse.json`, BüroKit-Aufgaben, `_Spektron-Mitarbeiter.json`. Ab 0.3.0 für Übergaben in ein anderes Projekt
+  auch dessen LabelKit-, ResultKit- und BüroKit-Dateien; geschrieben wird dort nur `_Spektron/LagerKit/<Nr>_Lager.json` (Briefkasten).
+  LagerKit schreibt LabelKit-, ResultKit- und Projektzentrale-Dateien nie.
 
-### Format der Projektdatei (Fassung 1)
+### Format der Projektdatei (Fassung 1; ab 0.3.0 mit Übergabe Fassung 2)
 
 `{ format: 'spektron-lagerkit', version: 1, app, projekt: { nr, ordner }, proben: [ … ], ansLabor: [], gespeichertAm }` – je Probe
 `id, nr, code, codes[], erfasst, erfasstVon, geaendert, was, ort, attribute, art, behaelter, probenahme, probenahmeUnbekannt, von, platz,
@@ -120,9 +152,15 @@ notiz, verdacht, quelle (LabelKit: liste, id, nr, label, titel), nachtraeglich, 
 `fristen, sperren (aufgehoben), plaetze, ereignisse (entsorgt – ab 0.2.0 mit `wohin`, nichtGefunden – aus der Inventur mit
 `bei: "inventur"`, entsorgtZurueck, gefunden), gedruckt, ansLabor`; `codes` ab 0.2.0 auch `{ code: "LKB0013", art: "blanko", am, wer }`.
 
+Ab 0.3.0 (Fassung 2, nur mit Übergabe): an der Probe `ansLabor: [{ id, art: "ganz"|"teil", am, wer, untersuchen?, nach?: { ordner, nr },
+aufgehoben?: { am, wer, warum } }]`; oben der Briefkasten für LabelKit dieser Projektnummer `ansLabor: [{ id, art, am, wer, geaendert,
+untersuchen?, probe: { id, nr, projekt, ordner }, texte: { was, ort, attribute, probenahme, unbekannt, art, rest? }, aufgehoben? }]` – gleiche
+`id` (Kennung von LagerKit, nie neu vergeben). Ein Stand wird nie gespeichert; `aufgehoben` kommt nur einmal dazu.
+
 ## Aufbau
 
-Eine Datei `index.html` (Look, App, Kern) plus `spektron-ordner.js` (byte-gleich mit der Projektzentrale, unverändert), `sw.js`
+Eine Datei `index.html` (Look, App, Kern) plus `spektron-ordner.js` (byte-gleich mit der Projektzentrale, unverändert), ab 0.3.0
+`laborauftraege.js` (byte-gleich mit der Projektzentrale, nur rechnen – Laboraufträge aus der LabelKit-Datei), `sw.js`
 (offline), `manifest.webmanifest`, `icon.svg`. Inhaltsregel `connect-src 'self'`, kein Netz. App-Farbe Moosgrün `#5f7a2b` / `#4c6322`
 (4,9 : 1 bzw. 6,7 : 1 auf Weiß) – das Türkis aus dem Mock-up liegt zu nah an BelegKit und LexiKit.
 
@@ -149,5 +187,14 @@ INCORPORATED.
   gekürzt) → scannen → im Projekt und als „Herkunft unklar“ erfassen → über beide Codes finden, Einsammeln mit „wohin“ und „behalten“ →
   Beleg im Ordner → unter „Entsorgt“ anzeigen und drucken (Beleg unverändert), Inventur mit Scanner-Stoß (bucht nie um), Korrekturen per
   Klick, Inventur-Datei, „zuletzt geprüft“, zweiter Beleg, nur eigene Dateien.
+- `node tests/kern-030.cjs` (0.3.0) – Stände aus einer echten LabelKit-5.5.0-Datei (`tests/vorlagen/`) und ResultKit-Vorlagen (offen,
+  in LabelKit, beim Labor mit/ohne Kennung, Ergebnis da, storniert, unbekannt, zweimal), „ganz“ erst nach der Übernahme, offen sperrt
+  Entsorgen und Einsammeln, Rest wartet und endet mit der Mitteilung (6 Monate gelb), Frist anderes Projekt (L1), Zurücknehmen nur vor der
+  Übernahme, Fassung 2 nur mit Übergabe (sonst byte-gleich wie 0.2.0), Briefkasten im Zielprojekt (neu, mit vorhandenen Proben, zwei PCs),
+  0.2.0-Kern (`tests/alt/kern-0.2.0.js`) dazwischen: schreibt Fassung 2 nie, Übergabe und `aufgehoben` überstehen.
+- `node tests/browser-030.cjs` (0.3.0) – ganz im selben Projekt, LabelKit-Datei mit `ausLager` → Stände an Karte, Zeile, Übersicht und
+  Index; Teil in ein anderes Projekt (Eintrag im Ziel, Vermerk im Ursprung, Probe bleibt), Rest wartet; Zurücknehmen; Einsammeln (nichts
+  davon fällig, Scan merkt nicht vor); Inventur „beim Labor, liegt aber hier“; LagerKit 0.2.0 (aus git) öffnet nur zum Ansehen; nur
+  eigene Dateien; keine Konsolenfehler.
 - Lokal: Repos `berichtkit`, `lexikit`, `projektzentrale` neben `Lagerkit` klonen; `NODE_PATH` auf `playwright` und `jsqr`; `LANG=C.UTF-8`.
   Alle Testdaten sind erfunden.

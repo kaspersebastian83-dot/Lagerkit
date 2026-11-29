@@ -3,8 +3,8 @@
    Berührt nur Caches mit eigenem Präfix. */
 const SCOPE = self.registration.scope;
 const PREFIX = 'lagerkit:' + SCOPE + ':';
-const CACHE = PREFIX + 'v1';
-const ASSETS = ['./', './index.html', './spektron-ordner.js', './manifest.webmanifest', './icon.svg'].map(f => new URL(f, SCOPE).href);
+const CACHE = PREFIX + 'v2';
+const ASSETS = ['./', './index.html', './spektron-ordner.js', './laborauftraege.js', './manifest.webmanifest', './icon.svg'].map(f => new URL(f, SCOPE).href);
 const INDEX = new URL('index.html', SCOPE).href;
 
 self.addEventListener('install', e => {

@@ -29,6 +29,12 @@ assert.match(so, /^\/\* SPEKTRON-ORDNER v1 /); assert.match(so, /\/\* SPEKTRON-O
 const pz = path.join(ROOT, '..', 'projektzentrale', 'spektron-ordner.js');
 if (fs.existsSync(pz)) { assert.equal(so, fs.readFileSync(pz, 'utf8'), 'spektron-ordner.js nicht byte-gleich mit der Projektzentrale'); verglichen.push('projektzentrale'); }
 else assert.ok(!pflicht, '../projektzentrale fehlt – spektron-ordner.js nicht verglichen');
+// 3a. ab 0.3.0: laborauftraege.js byte-gleich mit der Projektzentrale (wie BerichtKit) – Laboraufträge für „beim Labor · Auftrag 2“
+const la = fs.readFileSync(path.join(ROOT, 'laborauftraege.js'), 'utf8');
+assert.match(html, /<script src="laborauftraege\.js"><\/script>/, 'laborauftraege.js in index.html eingebunden');
+const pzLa = path.join(ROOT, '..', 'projektzentrale', 'laborauftraege.js');
+if (fs.existsSync(pzLa)) { assert.equal(la, fs.readFileSync(pzLa, 'utf8'), 'laborauftraege.js nicht byte-gleich mit der Projektzentrale'); verglichen.push('projektzentrale/laborauftraege.js'); }
+else assert.ok(!pflicht, '../projektzentrale fehlt – laborauftraege.js nicht verglichen');
 // 4. Offline: jede Datei im Service Worker gibt es, jede eingebundene Datei ist dabei
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 const assets = [...sw.match(/const ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
