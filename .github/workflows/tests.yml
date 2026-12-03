@@ -37,7 +37,9 @@ jobs:
         run: node tests/kern-020.cjs
       - name: Kern 0.3.0 – Ans Labor geben (Stände aus LabelKit/ResultKit, Rest wartet, Frist anderes Projekt, Fassung 2, 0.2.0 ↔ 0.3.0)
         run: node tests/kern-030.cjs
-      - name: Spektron-Look, spektron-ordner.js und laborauftraege.js byte-gleich, Offline-Dateien, kein Netz, Farbe
+      - name: Kern 0.3.1 – Probenahme bei mehreren Ortsterminen, „in LabelKit“ nach 14 Tagen gelb, „Laborauftrag gespeichert?“
+        run: node tests/kern-031.cjs
+      - name: Spektron-Look, spektron-ordner.js, laborauftraege.js und ortstermine.js byte-gleich, Offline-Dateien, kein Netz, Farbe
         run: node tests/dateien.cjs
         env:
           LAGERKIT_LOOK_PFLICHT: '1'
@@ -49,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0   # 0.3.0: LagerKit 0.2.0 (7914edc) als „altes Fenster“ im Browsertest
+          fetch-depth: 0   # 0.3.0: LagerKit 0.2.0 (7914edc) als „altes Fenster“; 0.3.1: LagerKit 0.3.0 (b7cc09a) zum Vergleich
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -70,6 +72,12 @@ jobs:
           LAGERKIT_BILDER: bilder
       - name: 0.3.0 – Ans Labor geben (selbes/anderes Projekt), Stände aus LabelKit, Zurücknehmen, Einsammeln, Inventur, altes 0.2.0-Fenster
         run: node tests/browser-030.cjs
+        env:
+          LANG: C.UTF-8
+          LAGERKIT_ALT_PFLICHT: '1'
+          LAGERKIT_BILDER: bilder
+      - name: 0.3.1 – zwei Ortstermine (Kopfzeile, neue Probe), ein Termin wie 0.3.0, Probenliste bei 1366/1920 px, „in LabelKit“ nach 14 Tagen, „Laborauftrag gespeichert?“
+        run: node tests/browser-031.cjs
         env:
           LANG: C.UTF-8
           LAGERKIT_ALT_PFLICHT: '1'
