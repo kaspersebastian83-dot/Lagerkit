@@ -25,9 +25,13 @@ Datenformate, Nummern, Codes, Etiketten, Frist-Regel und Schreibweg bleiben, wie
 - **„Laborauftrag gespeichert?“ (F5, Entscheidung 5: nur Text):** Wurde die Nummer einer übernommenen Probe durch Etiketten fest (nicht
   bei einer Übergabe) und hat das Projekt nur einen Laborauftrag, kann LagerKit nicht erkennen, ob sie schon beim Labor ist. Dann steht
   „in LabelKit · Probe 1 – Laborauftrag gespeichert?“. Verhalten wie bisher (nicht im Regal bzw. Rest wartet, nicht fällig); die
-  Laborübergabe-Dateien liest LagerKit dafür nicht.
-- **Probenliste bei 1366 px (F6):** Regalplatz und Art sind so breit wie ihre längste Auswahl, „Von“ ist breiter; „Was“ und „Raum/Ort“
-  geben dafür etwas ab. Lange Hinweise zur Übergabe brechen in ihrer Spalte um. Geprüft bei 1366 × 768 und 1920 × 1080.
+  Laborübergabe-Dateien liest LagerKit dafür nicht. Damit Übersicht, Regalplatz, Einsammeln und Inventur (sie rechnen aus der
+  Übersichtsdatei `_LagerKit/Index.json`) dasselbe zeigen, steht dort am Übergabe-Eintrag zusätzlich `vielleichtLabor: true` – nur
+  in diesem Fall, sonst ist der Index unverändert; die Projektzentrale liest das Feld nicht.
+- **Probenliste bei 1366 px (F6):** Regalplatz und Art sind so breit wie ihre längste Auswahl (höchstens 210 px – ein sehr langer
+  Platzname wird dann gekürzt), „Von“ ist breiter; „Was“ und „Raum/Ort“ geben dafür etwas ab, bleiben aber mindestens 130 px breit
+  (auch mit offener Seitenleiste „Aus Laborproben übernehmen“; dann lässt sich die Liste wie bisher seitlich schieben). Lange Hinweise
+  zur Übergabe brechen in ihrer Spalte um. Geprüft bei 1366 × 768 und 1920 × 1080.
 - **„in LabelKit“ ohne Ende (F15, Entscheidung 8):** Steht eine Übergabe (ganz oder Teil) länger als 14 Tage – gezählt ab dem Tag der
   Übergabe – „in LabelKit“, kommt eine gelbe Zeile: „seit 03.12.2026 in LabelKit übernommen (P8), aber noch kein Laborauftrag –
   Nachauftrag in LabelKit anlegen oder dort stornieren“, in der Karte mit „LabelKit öffnen“. Eine Zahl an einer Stelle
@@ -239,7 +243,8 @@ INCORPORATED.
   nie die Zeile; mit festgehaltenen Aufträgen oder ohne feste Nummer die Zeile.
 - `node tests/browser-031.cjs` (0.3.1) – zwei Ortstermine (Kopfzeile, neue Probe 27.11., am 26.11. noch Termin 1, vorhandene unverändert),
   ein Termin und kein Termin; gleiche Schritte mit LagerKit 0.3.0 (b7cc09a aus git) → gleiche Datei; Probenliste bei 1366 × 768 und
-  1920 × 1080 (Regalplatz, Art, „Von“ nicht gekürzt, passt in die Breite); „in LabelKit“ Tag 14/15 an Zeile und Karte, „LabelKit
-  öffnen“; F5 ohne Zeile, auch nach drei Monaten; Nachauftrag → „beim Labor · Auftrag 3“; Projektdateien nur gelesen; nur eigene Dateien.
+  1920 × 1080 (Regalplatz, Art, „Von“ nicht gekürzt, passt in die Breite, auch mit einem sehr langen Platznamen) und mit offener
+  Seitenleiste; „in LabelKit“ Tag 14/15 an Zeile und Karte, „LabelKit öffnen“; F5 ohne Zeile, auch nach drei Monaten, in Projekt und
+  Übersicht; Nachauftrag → „beim Labor · Auftrag 3“; Projektdateien nur gelesen; nur eigene Dateien.
 - Lokal: Repos `berichtkit`, `lexikit`, `projektzentrale` neben `Lagerkit` klonen; `NODE_PATH` auf `playwright` und `jsqr`; `LANG=C.UTF-8`.
   Alle Testdaten sind erfunden.

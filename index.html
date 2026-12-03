@@ -168,7 +168,8 @@ details.klapp[open] > summary{border-bottom:1px solid var(--sp-line)}
 /* 0.3.1 (F6): bei 1366 px waren Regalplatz („Regal A · Fach 1“ und „… Fach 2“ sahen gleich aus) und „Von“ („Dr. K“) abgeschnitten.
    Regalplatz und Art sind jetzt so breit wie ihre längste Auswahl (unabhängig von der Schrift), „Von“ ist breiter; „Was“ und „Raum/Ort“
    geben dafür etwas ab (sie füllen nur den Rest der Zeile) */
-.erf input.kuerzel{width:96px}.erf select[data-feld="platz"],.erf select[data-feld="art"]{width:auto}
+.erf input.kuerzel{width:96px}.erf select[data-feld="platz"],.erf select[data-feld="art"]{width:auto;max-width:210px}
+.erf input[data-feld="was"],.erf input[data-feld="ort"]{min-width:130px}   /* auch mit offener Seitenleiste oder sehr langem Platznamen benutzbar */
 .erf .labor-marken{max-width:240px}   /* lange Hinweise zur Übergabe brechen um, statt „Was“ und „Raum/Ort“ zusammenzudrücken */
 .erf td{padding:8px 6px}
 .erf .luecke{background:var(--sp-gap)!important;border-color:#d6b800!important}
@@ -2862,9 +2863,9 @@ function probenahmeVorschlag(pj, heute) {
 }
 /** Kopfzeile: „Ortstermin 18.11.2026“ (ein Termin, wie bis 0.3.0) bzw. „Ortstermine 18.11.2026 · 27.11.2026“ (alle, nach Datum) */
 function ortstermineText(pj) {
-  const alle = ortstermine(pj), t1 = pj && gueltig(pj.ortstermin) ? pj.ortstermin : '';
+  const alle = ortstermine(pj);
   if (alle.length > 1) return 'Ortstermine ' + alle.map(de).join(' · ');
-  return t1 ? 'Ortstermin ' + de(t1) : '';
+  return alle.length ? 'Ortstermin ' + de(alle[0]) : '';
 }
 
 /* ---------- Ans Labor geben (ab 0.3.0, Plan lagerkit-0.3.0-plan.md, L1–L8) ----------
@@ -3002,7 +3003,7 @@ function laborKurz(lz) {
   const aktiv = lz.eintraege.filter(e => e.stand !== 'aufgehoben'), h = aktiv[aktiv.length - 1] || lz.eintraege[lz.eintraege.length - 1];   // (widerspruch zählt als aktiv)
   return { art: h.art, stand: h.stand, probe: h.probe || '', auftrag: h.auftrag || '', projekt: h.nachNr || '', imRegal: lz.imRegal, haelt: lz.haelt, wartet: lz.wartet,
     eintraege: lz.eintraege.map(e => { const o = { id: e.id, art: e.art, stand: e.stand, tag: e.tag, nr: e.nr || 0, probe: e.probe || '', auftrag: e.auftrag || '', nachNr: e.nachNr, ordner: e.ordner, wartet: !!e.wartet };
-      for (const k of ['grund', 'proben', 'angekommen', 'zielAufgehoben']) if (e[k] !== undefined && e[k] !== false) o[k] = e[k];
+      for (const k of ['grund', 'proben', 'angekommen', 'zielAufgehoben', 'vielleichtLabor']) if (e[k] !== undefined && e[k] !== false) o[k] = e[k];   // vielleichtLabor (0.3.1, F5): Übersicht, Platz, Einsammeln und Inventur lesen den Index – sonst käme dort die F15-Zeile
       return o; }) };
 }
 /** Eintrag für den Briefkasten (oben in der Projektdatei der LabelKit-Nummer, die übernehmen soll) */
@@ -5430,7 +5431,7 @@ function anleitungHtml() {
     <li><b>Inventur</b> (Mehr … › Inventur, oder auf einem Platz „Diesen Platz prüfen“): Platz-Code scannen, dann jede Probe auf dem Platz, dann „Platz fertig“. Die lila Leiste „Prüfen“ heißt: Ein Scan bucht nie etwas um (anders als die grüne Leiste „Einräumen“). Danach zeigt LagerKit je Platz: da · fehlt · woanders gebucht · als entsorgt eingetragen · unbekannter Code – jede Korrektur ist ein Klick mit deinem Namen. Ist ein Platz drei Monate nicht geprüft, erinnert eine gelbe Zeile in der Übersicht („später“ blendet sie an diesem PC zwei Wochen aus).</li>
     <li><b>Blanko-Etiketten</b> (Mehr … › Blanko-Etiketten drucken): für Proben vom Ortstermin und den Aufräumtag. Projekt, Was und Datum von Hand draufschreiben. Später das Etikett scannen → „Neue Rückstellprobe mit diesem Etikett“ → Projekt wählen (oder „Herkunft unklar“). Die Probe bekommt ihre R-Nummer und wird über beide Codes gefunden; ein LagerKit-Etikett zum Überkleben ist freiwillig.</li>
     <li><b>wohin</b> beim Einsammeln (freiwillig): Restmüll, Gefährlicher Abfall / Entsorger, Asbestabfall (bei „Asbest nachgewiesen“ schon gewählt), zurück an Auftraggeber, Sonstiges. „Eintragen“ legt die Liste als festen Beleg ab – unter „Entsorgt“ ansehen und drucken (als PDF: im Druckdialog „Als PDF speichern“).</li>
-    <li><b>Ans Labor geben</b> (ab 0.3.0, an der Zeile oder in der Karte): ganz oder ein Teil, für dieses oder ein anderes Projekt. LabelKit übernimmt die Probe mit einem Klick als neue Probe – danach zeigt LagerKit „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“. Was ans Labor soll, lässt sich nicht entsorgen; ein Rest im Regal wartet, bis der Bericht beim Büro ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Ganz: LabelKit-Etikett über das LagerKit-Etikett. Teil: neues Gefäß mit LabelKit-Etikett.</li>
+    <li><b>Ans Labor geben</b> (ab 0.3.0, an der Zeile oder in der Karte): ganz oder ein Teil, für dieses oder ein anderes Projekt. LabelKit übernimmt die Probe mit einem Klick als neue Probe – danach zeigt LagerKit „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“. Was ans Labor soll, lässt sich nicht entsorgen; ein Rest im Regal wartet, bis der Bericht beim Büro ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Ganz: LabelKit-Etikett über das LagerKit-Etikett. Teil: neues Gefäß mit LabelKit-Etikett. Ab 0.3.1: Steht eine Probe länger als 14 Tage „in LabelKit“ ohne Laborauftrag, kommt eine gelbe Zeile – dann in LabelKit den Nachauftrag anlegen oder die Probe dort stornieren. „Laborauftrag gespeichert?“ heißt: LagerKit kann nicht sehen, ob sie schon mit dem ersten Laborauftrag hinausging – bitte in LabelKit nachsehen.</li>
     <li><b>Herkunft unklar / Aufräumtag:</b> Unbeschriftete Altproben platzweise erfassen (Datum „unbekannt“ erlaubt, Frist ab heute), drucken, kleben. Eine U-Probe lässt sich später einem Projekt zuordnen – sie bekommt dort die nächste R-Nummer, die U-Nummer bleibt im Verlauf.</li>
   </ol></section>`;
 }

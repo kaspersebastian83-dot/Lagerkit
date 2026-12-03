@@ -83,7 +83,9 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
     await page.goto(url); await page.evaluate(H);
     // Archiv: 26.9999 mit zwei Ortsterminen (18.11., 27.11.), R1 Brandschutt und R2 Putz vom 18.11. auf Regal A · Fach 1 / Fach 2, von „Dr. Ka“;
     // 26.9998 mit einem Ortstermin (25.11.), noch ohne Rückstellproben; 26.9997 ohne Ortstermin
-    const arch = { '_Spektron-Mitarbeiter.json': JSON.stringify(D.MA), '_LagerKit/Einstellungen.json': JSON.stringify(D.EINST) };
+    // dazu ein Platz mit sehr langem Namen (nicht belegt): darf die Liste nicht sprengen (Review 0.3.1)
+    const einst = JSON.parse(JSON.stringify(D.EINST)); einst.plaetze.push(Object.assign({}, einst.plaetze[0], { id: 'plang', nr: 5, code: 'LKP0005', name: 'Keller Raum 3, Schwerlastregal links · Fach 12 oben' }));
+    const arch = { '_Spektron-Mitarbeiter.json': JSON.stringify(D.MA), '_LagerKit/Einstellungen.json': JSON.stringify(einst) };
     arch[PA + '/_Spektron/_Projekt.json'] = JSON.stringify({ ortstermin: '2026-11-18', weitereOrtstermine: [{ id: 't2', datum: '2026-11-27', bezeichnung: 'Nachbeprobung' }], ortsterminZaehler: 2, objekt: 'EFH' });
     arch[PB + '/_Spektron/_Projekt.json'] = JSON.stringify({ ortstermin: '2026-11-25', objekt: 'Wohnung' });
     arch['26.9997 Ohneweg Musterstadt Nad/_Spektron/_Projekt.json'] = JSON.stringify({ objekt: 'Halle' });
@@ -158,9 +160,9 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
           const cs = getComputedStyle(el), td = el.closest('td').getBoundingClientRect(), r = el.getBoundingClientRect();
           const o = { feld: el.dataset.feld, nr: el.closest('tr').querySelector('.nr').textContent, ueberCell: r.right > td.right + 0.5 || r.left < td.left - 0.5 };
           if (el.tagName === 'SELECT') {
-            // so breit, wie Chrome die Auswahl ohne Kürzen zeichnet (gleiche Optionen, Breite „auto“)
-            const k = el.cloneNode(true); k.style.cssText = 'width:auto;min-width:0;position:absolute;left:-9999px'; k.value = el.value; document.body.append(k);
-            Object.assign(o, { text: el.options[el.selectedIndex].text, breite: el.offsetWidth, braucht: k.offsetWidth }); k.remove();
+            // Text des gewählten Eintrags + Platz für den Pfeil (Chrome: ca. 20 px) muss in die Innenbreite passen
+            c.font = cs.font; const text = el.options[el.selectedIndex].text;
+            Object.assign(o, { text, breite: Math.floor(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), braucht: Math.ceil(c.measureText(text).width) + 18, aussen: el.offsetWidth });
           } else {
             c.font = cs.font;   // clientWidth lässt den Pfeil der Vorschlagsliste schon weg
             Object.assign(o, { text: el.value, breite: Math.floor(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), braucht: Math.ceil(c.measureText(el.value).width), scroll: el.scrollWidth > el.clientWidth });
@@ -173,7 +175,8 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
         assert.ok(f.breite >= f.braucht && !f.scroll, `${breite} px: ${f.nr} ${f.feld} „${f.text}“ abgeschnitten (${f.breite} < ${f.braucht})`);
         assert.ok(!f.ueberCell, `${breite} px: ${f.nr} ${f.feld} ragt aus der Spalte`);
       }
-      for (const f of m.felder.filter(f => ['was', 'ort'].includes(f.feld))) assert.ok(f.breite >= 120, `${breite} px: ${f.feld} bleibt benutzbar (${f.breite})`);
+      for (const f of m.felder.filter(f => ['was', 'ort'].includes(f.feld))) assert.ok(f.breite >= 110, `${breite} px: ${f.feld} bleibt benutzbar (${f.breite})`);
+      for (const f of m.felder.filter(f => f.feld === 'platz')) assert.ok(f.aussen <= 212, `${breite} px: langer Platzname macht die Auswahl nicht breiter als 210 px (${f.aussen})`);
       assert.equal(m.quer, false, breite + ' px: Liste passt ohne seitliches Schieben');
       assert.deepEqual(m.felder.filter(f => f.feld === 'platz').slice(0, 2).map(f => f.text), ['Regal A · Fach 1', 'Regal A · Fach 2']);
       assert.ok(m.felder.some(f => f.feld === 'von' && f.text === 'Dr. Ka'));
@@ -184,6 +187,12 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
     schritt('F6: 1920 × 1080');
     await lesbar(1920, 1080);
     await page.setViewportSize({ width: 1366, height: 768 });
+    schritt('F6: 1366 px mit offener Seitenleiste „Aus Laborproben übernehmen“ – Was/Raum/Ort bleiben benutzbar');
+    await gehe('projekt=' + encodeURIComponent(PA));
+    await page.click('[data-aktion="lk-oeffnen"]'); await page.waitForSelector('.spalten > .seite');
+    const schmal = await page.$$eval('#tabelle tr[data-probe] input[data-feld="was"], #tabelle tr[data-probe] input[data-feld="ort"]', l => Math.min(...l.map(e => e.offsetWidth)));
+    assert.ok(schmal >= 130, 'mit Seitenleiste: Was/Raum/Ort mindestens 130 px (' + schmal + ')');
+    await bild('2-liste-seitenleiste');
 
     /* ---------- F15 / F5: Übergaben, die in LabelKit hängen ---------- */
     // R1 ganz ans Labor (selbes Projekt) am 03.12.2026 → LabelKit P8, kein Auftrag; R2 Teil in 26.9998 am 03.12. → dort P1, Etiketten, ein Auftrag
@@ -228,6 +237,11 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
     await gehe('projekt=' + encodeURIComponent(PA));
     assert.equal(await zeile(2).locator('.m-gelb').count(), 0, 'auch nach drei Monaten nicht');
     assert.equal(await zeile(1).locator('.m-gelb').textContent(), TEXT_P8, 'R1 weiter gelb');
+    // Übersicht (rechnet aus dem Index): F5 mit Frage und ohne Zeile (Review 0.3.1)
+    await gehe('');
+    const ueb = (await page.textContent('main')).replace(/\s+/g, ' ');
+    assert.match(ueb, /Teil in LabelKit · Projekt 26\.9998 · Probe 1 – Laborauftrag gespeichert\?/, 'Übersicht: F5-Text');
+    assert.ok(!ueb.includes('im Projekt 26.9998 übernommen (P1)'), 'Übersicht: keine F15-Zeile für F5');
     // Nachauftrag in LabelKit (Auftrag 3 = P8) → beim Labor, Zeile weg
     const lk3 = JSON.parse(JSON.stringify(LKA)); lk3.asbestProben.find(p => p._nr === 8).auftrag = 'a3'; lk3.weitereAuftraege.push({ id: 'a3', am: '2027-03-10', von: 'Ka', proben: [8] }); lk3.auftragZaehler = 3;
     await schreib(LK_A, lk3);

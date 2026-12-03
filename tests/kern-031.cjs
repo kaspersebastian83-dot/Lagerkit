@@ -45,6 +45,9 @@ t('F2: Reihenfolge, doppelte und ungültige Einträge', () => {
   assert.equal(K.ortstermineText(X), 'Ortstermine 18.11.2026 · 27.11.2026 · 01.12.2026');
   const nurGleich = { ortstermin: '2026-11-18', weitereOrtstermine: [{ id: 't2', datum: '2026-11-18' }] };
   assert.equal(K.ortstermineText(nurGleich), 'Ortstermin 18.11.2026', 'zweiter Termin am selben Tag: ein Datum');
+  const ohneT1 = { ortstermin: '', weitereOrtstermine: [{ id: 't2', datum: '2026-11-27' }] };
+  assert.equal(K.ortstermineText(ohneT1), 'Ortstermin 27.11.2026', 'Termin 1 leer: der eine weitere Termin wird trotzdem genannt (Review)');
+  assert.equal(K.probenahmeVorschlag(ohneT1, '2026-11-28'), '', 'Vorschlag wie LabelKit: nur ein Termin → Termin 1 (leer)');
 });
 t('F2: gelesen mit ortstermine.js – fehlt die Datei, nur Termin 1 (wie 0.3.0)', () => {
   assert.equal(typeof globalThis.Ortstermine, 'object');
@@ -102,7 +105,9 @@ t('F15: ganz – Tag 14 keine Zeile, Tag 15 die Zeile', () => {
   // Verhalten unverändert: ganz in LabelKit = nicht mehr im Regal, keine Sperre, kein neues Feld an der Probe
   assert.deepEqual([lz.imRegal, lz.haelt, lz.wartet], [false, false, false]);
   const p = R3('ganz'), vorher = JSON.stringify(p); zust(p, q, '2027-03-10'); assert.equal(JSON.stringify(p), vorher, 'nichts an der Probe geschrieben');
-  assert.equal(JSON.stringify(K.laborKurz(lz)).includes('vielleicht'), false, 'Index unverändert');
+  assert.equal(JSON.stringify(K.laborKurz(lz)).includes('vielleicht'), false, 'Index ohne F5-Merkmal, wenn es nicht zutrifft');
+  // Übersicht, Platz, Einsammeln und Inventur rechnen aus dem Index-Eintrag: dort dieselbe Zeile
+  assert.deepEqual(K.laborHinweise(JSON.parse(JSON.stringify(K.laborKurz(lz))), '2027-03-10').filter(x => x.art === 'lk').map(x => x.text), [TEXT_P8]);
 });
 t('F15: Teil (anderes Projekt) – Tag 14 keine Zeile, Tag 15 die Zeile; Rest wartet weiter', () => {
   const lk = lkEiner({ nrFest: undefined });   // im Ziel weder gedruckt noch übergeben
@@ -148,6 +153,10 @@ t('F5: Nummer durch Etiketten fest, nur ein Laborauftrag → „Laborauftrag ges
       assert.equal(K.laborText(e), 'in LabelKit · Projekt 26.9998 · Probe 1 – Laborauftrag gespeichert?');
       assert.equal(lkZeilen(lz, heute).length, 0, 'keine F15-Zeile im Fall F5 (' + anlass + ', ' + heute + ')');
       assert.deepEqual([lz.imRegal, lz.haelt], [false, false], 'Verhalten wie „in LabelKit“ (nicht im Regal, nicht fällig)');
+      // auch aus dem Index (Übersicht, Platz, Einsammeln, Inventur): Frage im Text, keine F15-Zeile (Review 0.3.1)
+      const kurz = JSON.parse(JSON.stringify(K.laborKurz(lz)));
+      assert.equal(lkZeilen(kurz, heute).length, 0, 'Index: keine F15-Zeile (' + anlass + ', ' + heute + ')');
+      assert.equal(K.laborText(kurz.eintraege[0]), 'in LabelKit · Projekt 26.9998 · Probe 1 – Laborauftrag gespeichert?', 'Index: Text mit Frage');
     }
   }
   // im selben Projekt, nur Auftrag 1 (nichts festgehalten), P6 aus dem Lager mit Etiketten
