@@ -35,6 +35,13 @@ assert.match(html, /<script src="laborauftraege\.js"><\/script>/, 'laborauftraeg
 const pzLa = path.join(ROOT, '..', 'projektzentrale', 'laborauftraege.js');
 if (fs.existsSync(pzLa)) { assert.equal(la, fs.readFileSync(pzLa, 'utf8'), 'laborauftraege.js nicht byte-gleich mit der Projektzentrale'); verglichen.push('projektzentrale/laborauftraege.js'); }
 else assert.ok(!pflicht, '../projektzentrale fehlt – laborauftraege.js nicht verglichen');
+// 3b. ab 0.3.1: ortstermine.js byte-gleich mit der Projektzentrale (wie FotoKit, PlanKit, BerichtKit) – alle Ortstermine lesen (F2)
+const ot = fs.readFileSync(path.join(ROOT, 'ortstermine.js'), 'utf8');
+assert.match(html, /<script src="ortstermine\.js"><\/script>/, 'ortstermine.js in index.html eingebunden');
+assert.ok(html.indexOf('<script src="ortstermine.js">') < html.indexOf('<script id="lagerkit-kern">'), 'ortstermine.js vor dem Kern geladen');
+const pzOt = path.join(ROOT, '..', 'projektzentrale', 'ortstermine.js');
+if (fs.existsSync(pzOt)) { assert.equal(ot, fs.readFileSync(pzOt, 'utf8'), 'ortstermine.js nicht byte-gleich mit der Projektzentrale'); verglichen.push('projektzentrale/ortstermine.js'); }
+else assert.ok(!pflicht, '../projektzentrale fehlt – ortstermine.js nicht verglichen');
 // 4. Offline: jede Datei im Service Worker gibt es, jede eingebundene Datei ist dabei
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 const assets = [...sw.match(/const ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);

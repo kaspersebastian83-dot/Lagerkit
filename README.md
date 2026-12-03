@@ -11,6 +11,33 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.3.1 (03.12.2026) – Fehlersuche Dezember, Lauf 1 (F2, F5, F6, F15)
+
+Befunde und Entscheidungen: Projekt-Doc `claude/spektron-bugrun-2026-12-1-feld-befunde.md` (Entscheidungen 2, 5 und 8, Basti 03.12.2026).
+Datenformate, Nummern, Codes, Etiketten, Frist-Regel und Schreibweg bleiben, wie sie sind.
+
+- **Mehrere Ortstermine (F2):** Eine neue Rückstellprobe bekommt als Probenahme dieselbe Vorbelegung wie in LabelKit: bei mehreren
+  Ortsterminen der neueste bis heute (ein Termin in der Zukunft zählt noch nicht), sonst der eine Termin, sonst bleibt das Feld leer (wie
+  bisher). Oben steht „Ortstermine 18.11.2026 · 27.11.2026“ statt nur Termin 1. Gelesen werden die Termine mit `ortstermine.js` der
+  Projektzentrale (byte-gleich kopiert wie in FotoKit, PlanKit und BerichtKit; Vergleich in `tests/dateien.cjs`, in der CI Pflicht).
+  Nur der Vorschlag ändert sich – vorhandene Proben behalten ihr Datum, nichts wird umgeschrieben. Ein Projekt mit einem Termin und
+  ohne Übergabe sieht aus und speichert wie mit 0.3.0 (im Browsertest gegen 0.3.0 aus git verglichen).
+- **„Laborauftrag gespeichert?“ (F5, Entscheidung 5: nur Text):** Wurde die Nummer einer übernommenen Probe durch Etiketten fest (nicht
+  bei einer Übergabe) und hat das Projekt nur einen Laborauftrag, kann LagerKit nicht erkennen, ob sie schon beim Labor ist. Dann steht
+  „in LabelKit · Probe 1 – Laborauftrag gespeichert?“. Verhalten wie bisher (nicht im Regal bzw. Rest wartet, nicht fällig); die
+  Laborübergabe-Dateien liest LagerKit dafür nicht.
+- **Probenliste bei 1366 px (F6):** Regalplatz und Art sind so breit wie ihre längste Auswahl, „Von“ ist breiter; „Was“ und „Raum/Ort“
+  geben dafür etwas ab. Lange Hinweise zur Übergabe brechen in ihrer Spalte um. Geprüft bei 1366 × 768 und 1920 × 1080.
+- **„in LabelKit“ ohne Ende (F15, Entscheidung 8):** Steht eine Übergabe (ganz oder Teil) länger als 14 Tage – gezählt ab dem Tag der
+  Übergabe – „in LabelKit“, kommt eine gelbe Zeile: „seit 03.12.2026 in LabelKit übernommen (P8), aber noch kein Laborauftrag –
+  Nachauftrag in LabelKit anlegen oder dort stornieren“, in der Karte mit „LabelKit öffnen“. Eine Zahl an einer Stelle
+  (`LABOR_LK_TAGE`, neben `LABOR_OFFEN_TAGE`). Keine Sperre, kein neues Feld, der Stand wird weiter nie gespeichert. Nicht bei „soll
+  ans Labor“, „beim Labor“, „Ergebnis da“, „storniert“ – und **nie im Fall F5**: Dort kann die Probe schon mit Auftrag 1 beim Labor sein,
+  die Zeile wäre ein falscher Alarm; stattdessen fragt der Text. Gibt es im Projekt festgehaltene Aufträge (ab dem zweiten), ist eine
+  übernommene Probe ohne Auftragskennung sicher noch nicht beim Labor – dann kommt die Zeile auch, wenn Etiketten gedruckt sind.
+  **Grenze:** Projekt mit nur einem Laborauftrag, Etiketten gedruckt, Laborauftrag aber vergessen → nur die Frage im Text, keine Zeile
+  (das zu unterscheiden ginge nur über die Laborübergabe-Dateien, Entscheidung 5).
+
 ## 0.3.0 (29.11.2026) – Ans Labor geben
 
 Plan: Projekt-Doc `claude/lagerkit-0.3.0-plan.md` (Entscheidungen L1–L10, freigegeben 29.11.2026). Gehört zu LabelKit 5.6.0
@@ -168,7 +195,8 @@ untersuchen?, probe: { id, nr, projekt, ordner }, texte: { was, ort, attribute, 
 ## Aufbau
 
 Eine Datei `index.html` (Look, App, Kern) plus `spektron-ordner.js` (byte-gleich mit der Projektzentrale, unverändert), ab 0.3.0
-`laborauftraege.js` (byte-gleich mit der Projektzentrale, nur rechnen – Laboraufträge aus der LabelKit-Datei), `sw.js`
+`laborauftraege.js` (byte-gleich mit der Projektzentrale, nur rechnen – Laboraufträge aus der LabelKit-Datei), ab 0.3.1
+`ortstermine.js` (byte-gleich mit der Projektzentrale, nur rechnen – alle Ortstermine aus `_Projekt.json`), `sw.js`
 (offline), `manifest.webmanifest`, `icon.svg`. Inhaltsregel `connect-src 'self'`, kein Netz. App-Farbe Moosgrün `#5f7a2b` / `#4c6322`
 (4,9 : 1 bzw. 6,7 : 1 auf Weiß) – das Türkis aus dem Mock-up liegt zu nah an BelegKit und LexiKit.
 
@@ -181,7 +209,8 @@ INCORPORATED.
 - `node tests/kern.cjs` – Frist (Bericht, vorläufig, mehrere Mitteilungen, Zurückholen, nur nach hinten, von Hand, Monatsende inkl.
   Februar/Schaltjahr), Nummern fest/storniert, Code ↔ Projekt/R-Nummer, verstümmelte Eingabe mit US/DE-Layout, erzeugter QR wird mit
   jsQR zurückgelesen (nur im Test), Zusammenführen mit einem zweiten PC, unlesbar/neuer nie überschreiben, Index neu aufbauen.
-- `node tests/dateien.cjs` – Look byte-gleich mit BerichtKit und LexiKit, `spektron-ordner.js` byte-gleich mit der Projektzentrale,
+- `node tests/dateien.cjs` – Look byte-gleich mit BerichtKit und LexiKit, `spektron-ordner.js`, `laborauftraege.js` und (ab 0.3.1)
+  `ortstermine.js` byte-gleich mit der Projektzentrale,
   Offline-Dateien, kein Netz, Farbe/Kontrast, Lizenzhinweis.
 - `node tests/browser.cjs` (Playwright, Chromium, Archiv im OPFS mit erfundenen Projekten) – _LagerKit anlegen, Übersicht, Erfassen,
   aus LabelKit übernehmen (fremde Datei nie gelesen), Etikett drucken = Nummer fest (QR 18 mm, ≥ 8 pt, nichts ragt heraus), stornieren,
@@ -204,5 +233,13 @@ INCORPORATED.
   Index; Teil in ein anderes Projekt (Eintrag im Ziel, Vermerk im Ursprung, Probe bleibt), Rest wartet; Zurücknehmen; Einsammeln (nichts
   davon fällig, Scan merkt nicht vor); Inventur „beim Labor, liegt aber hier“; LagerKit 0.2.0 (aus git) öffnet nur zum Ansehen; nur
   eigene Dateien; keine Konsolenfehler.
+- `node tests/kern-031.cjs` (0.3.1) – Probenahme-Vorschlag (ein Termin, zwei, drei, neuester bis heute, künftiger nicht, ungültige und
+  doppelte Einträge, ohne `ortstermine.js` wie 0.3.0) und Kopfzeile; „in LabelKit“: Tag 14 keine Zeile, Tag 15 die Zeile (ganz, Teil,
+  anderes Projekt, Berliner Kalendertag), nicht bei offen/beim Labor/Ergebnis/storniert; F5-Text mit Etiketten und einem Auftrag, dort
+  nie die Zeile; mit festgehaltenen Aufträgen oder ohne feste Nummer die Zeile.
+- `node tests/browser-031.cjs` (0.3.1) – zwei Ortstermine (Kopfzeile, neue Probe 27.11., am 26.11. noch Termin 1, vorhandene unverändert),
+  ein Termin und kein Termin; gleiche Schritte mit LagerKit 0.3.0 (b7cc09a aus git) → gleiche Datei; Probenliste bei 1366 × 768 und
+  1920 × 1080 (Regalplatz, Art, „Von“ nicht gekürzt, passt in die Breite); „in LabelKit“ Tag 14/15 an Zeile und Karte, „LabelKit
+  öffnen“; F5 ohne Zeile, auch nach drei Monaten; Nachauftrag → „beim Labor · Auftrag 3“; Projektdateien nur gelesen; nur eigene Dateien.
 - Lokal: Repos `berichtkit`, `lexikit`, `projektzentrale` neben `Lagerkit` klonen; `NODE_PATH` auf `playwright` und `jsqr`; `LANG=C.UTF-8`.
   Alle Testdaten sind erfunden.
