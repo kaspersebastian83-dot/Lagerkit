@@ -295,6 +295,100 @@ dialog::backdrop{background:rgba(23,34,44,.45)}
 .anleitung{max-width:860px;line-height:1.55}
 .anleitung li{margin:4px 0}
 .platzliste td input{height:36px;border:1.5px solid var(--sp-line2);border-radius:8px;padding:0 8px;width:100%}
+/* ===== 0.5.0 – Aussehen wie LabelKit (Wunsch Dr. S 09.12.2026: Wiedererkennung). Aufbau, Größen und Bausteine wie LabelKit 5.x
+   (Kopfband, Kacheln, Artkarte, Tabelle, Fußleiste), Farbe bleibt LagerKit-Grün. Steht zuletzt und geht den Regeln darüber vor. ===== */
+:root{--lk-kopf:56px; --app-hell:#eef3e3; --hdr:#17222c}
+html{scroll-padding-top:calc(var(--lk-kopf) + 12px);scroll-padding-bottom:72px}
+/* Kopfband (wie LabelKit: Spektron-Leiste v3 kompakt) – dunkel, „Alle Projekte“ als Symbol, Projekt groß und weiß */
+.kopf{background:var(--hdr);border-bottom:0;color:#dfe8ee;z-index:40}
+.kopf-in{max-width:none;min-height:var(--lk-kopf);padding:0 16px;gap:10px 14px;flex-wrap:nowrap}
+.kopf .home{flex:none;flex-direction:column;justify-content:center;gap:2px;height:44px;min-height:0;padding:0 10px;border:0;border-radius:10px;background:none;color:#c9d6df;font-size:12px;font-weight:400;line-height:1.1}
+.kopf .home svg{width:18px;height:18px}
+.kopf .home:hover{background:rgba(255,255,255,.1);color:#fff;border:0}
+.kopf .marke{flex:1 1 auto;display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:nowrap}
+.kopf .app-marke{flex:none;padding:3px 8px;border-radius:6px;background:var(--sp-app);color:#fff;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.kopf-titel{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.kopf-titel strong{color:#fff;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf-titel small{color:#9fb1be;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf .wer{flex:none;color:#9fb1be;font-size:13px}
+.kopf .wer select{height:36px;min-width:160px;background:#263340;color:#fff;border:1.5px solid #6f8597;border-radius:8px}
+.kopf .wer select option{background:#fff;color:var(--sp-text)}
+.kopf .wer select.leer{background:#5a4c00;border-color:#e4c04a;color:#fff}
+.kopf a:focus-visible,.kopf button:focus-visible,.kopf select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.einraeumen,.pruefen{top:calc(var(--lk-kopf) + 8px)}
+/* Seite: Ränder wie LabelKit */
+main{max-width:1500px;padding:12px 40px 120px;gap:14px}
+h1{font-size:22px;line-height:1.2}
+/* Frage und drei Schritte in einer Zeile */
+.erf-kopf{margin:6px 0 0}
+.erf-kopf h1{font-size:22px;font-weight:700}
+.stufen{gap:8px}
+.stufe .kreis{width:28px;height:28px;font-size:14px;border-color:var(--sp-line2);color:var(--sp-muted)}
+.stufe.an .kreis{background:var(--sp-app-dunkel);border-color:var(--sp-app-dunkel);color:#fff}
+.stufe.fertig .kreis{border-color:var(--sp-app);color:var(--sp-app-dunkel)}
+.stufen .strich{width:20px;background:var(--sp-line2)}
+/* Kacheln der Probenarten wie LabelKit: eine Zeile, Rand grün, sobald es Proben gibt; gewählt = dunkler Rand und hell hinterlegt */
+.kacheln[role=tablist]{gap:6px;margin:0}
+.kacheln[role=tablist] .kachel{flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:44px;padding:5px 11px;border:2px solid var(--sp-line2);border-radius:var(--sp-radius-k);background:var(--sp-panel);box-shadow:none;font-weight:400}
+.kacheln[role=tablist] .kachel strong{font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap}
+.kacheln[role=tablist] .kachel.hat{border-color:var(--sp-app)}
+.kacheln[role=tablist] .kachel:hover{border-color:var(--sp-app-dunkel)}
+.kacheln[role=tablist] .kachel.an{border-color:var(--sp-app-dunkel);box-shadow:0 0 0 1px var(--sp-app-dunkel);background:var(--app-hell);cursor:default}
+.kacheln[role=tablist] .kachel .k-n{font-size:13px;font-weight:600;color:var(--sp-ok);background:#e7f3ec;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.kacheln[role=tablist] .kachel .k-offen{font-size:13px;font-weight:600;color:#8a6d00;white-space:nowrap}
+.kacheln[role=tablist] .kachel.gestrichelt{border-style:dashed;border-color:var(--sp-line2);background:transparent;color:var(--sp-muted);font-weight:700}
+.kacheln[role=tablist] .kachel.gestrichelt:hover{border-color:var(--sp-app-dunkel);color:var(--sp-text)}
+/* Karte der gewählten Art: Kopf (Titel · Reihenfolge, Hilfe, Knöpfe), Zeilen, Tabelle mit Rahmen */
+.haupt.karte{padding:16px 22px 18px}
+.erf-artkopf{padding:0 0 10px;border-bottom:0;align-items:center}
+.erf-artkopf .tit{gap:6px;align-items:flex-start}
+.erf-arttitel{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.erf-arttitel .erf-titel{font-size:19px;font-weight:700}
+.erf-reihe{font-size:14px;color:var(--sp-muted)}
+.hilfe-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid var(--sp-line);border-radius:999px;background:var(--sp-panel);font-size:13px;font-weight:600;text-decoration:none;color:var(--sp-app-dunkel)}
+.hilfe-chip:hover{border-color:var(--sp-app);background:var(--app-hell)}
+.erf-artkopf .sp-knopf{font-size:16px}
+.erf-satz{font-size:13.5px;color:var(--sp-muted);margin:0 0 8px}
+.gleich-leiste{margin:0 0 10px;background:var(--sp-panel2);border-radius:var(--sp-radius-k);font-size:14px}
+.haupt.karte #luecken{border-radius:var(--sp-radius-k)!important;border-width:1px!important;margin:0 0 10px}
+.haupt.karte .tab-wrap{border:1px solid var(--sp-line);border-radius:var(--sp-radius-k);overflow:auto}
+.haupt.karte > p.leise{margin:8px 0 0!important}
+.haupt.karte .detail{margin:12px -22px -18px;border-radius:0 0 var(--sp-radius) var(--sp-radius)}
+/* Tabelle wie LabelKit: Kopf ohne Großbuchstaben, ruhige Felder (Rahmen erst beim Überfahren / Fokus), Zeile mit Balken links */
+table.liste.erf th{position:sticky;top:0;z-index:2;background:var(--sp-panel2);color:var(--sp-muted);font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;padding:10px}
+table.liste.erf th.lager{background:#e6eed8;color:var(--sp-app-dunkel)}
+table.liste.erf th:first-child,table.liste.erf td:first-child{padding-left:14px}
+table.liste.erf th:last-child,table.liste.erf td:last-child{padding-right:14px}
+table.liste.erf td{vertical-align:middle;border-bottom:1px solid var(--sp-line)}
+table.liste.erf tbody tr:last-child td{border-bottom:0}
+table.liste.erf tbody tr:hover td{background:var(--sp-panel2)}
+table.liste.erf tbody tr:hover td:first-child,table.liste.erf tbody tr.gewaehlt td:first-child{box-shadow:inset 3px 0 0 0 var(--sp-app)}
+table.liste.erf tbody tr.gewaehlt td{background:var(--app-hell)}
+table.liste.erf tbody tr:hover td.lager{background:#f1f5e8}
+.erf input[type=text],.erf select{height:36px;border:1px solid transparent;border-radius:6px;padding:0 9px;background:transparent;font-size:15px;transition:border-color .15s,background .15s}
+.erf input[type=text]:hover,.erf select:hover{border-color:var(--sp-line2);background:var(--sp-panel)}
+.erf input[type=text]:focus,.erf select:focus{outline:none;border-color:var(--sp-app-dunkel);background:var(--sp-panel);box-shadow:0 0 0 3px rgba(95,122,43,.18)}
+.erf input[type=text]:focus-visible,.erf select:focus-visible{outline:none}
+.erf .luecke{border-color:#e4c04a!important;background:#fff9e0!important}
+.erf .luecke::placeholder{color:#8a6d00}
+.erf .nr{font-family:inherit;font-size:15px}
+/* Fußleiste wie LabelKit: „••• Mehr …“ links, Stand, Hauptaktion rechts */
+.fuss{z-index:30;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+.fuss-in{max-width:none;min-height:60px;padding:7px 40px;gap:6px 16px}
+.fuss .mehr summary{height:40px;min-height:0;padding:0 16px;gap:8px;border:1.5px solid var(--sp-line2);font-weight:400;font-size:15px}
+.fuss .mehr summary .punkte{font-size:11px;letter-spacing:1px}
+.fuss .sp-haupt{height:44px;padding:0 24px;border-radius:10px}
+.meldungen:empty{display:none}
+.kacheln[role=tablist] .kachel.gestrichelt{flex:1 1 auto;max-width:max-content;min-width:min-content;flex-wrap:nowrap}
+.kacheln[role=tablist] .kachel.gestrichelt .k-rest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail div.f{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.haupt.karte #luecken{background:#fff9e0;border-color:#e4c04a!important;color:#8a6d00;font-size:14px;padding:8px 14px;gap:4px}
+.erf td{padding:8px 5px}
+.erf input[type=text],.erf select{padding:0 7px}
+/* Rückstellproben haben zwei Lager-Spalten mehr als LabelKit: bis 1440 px schmalere Ränder, damit bei 1366 px alles lesbar bleibt */
+@media (max-width:1440px){ main{padding:12px 24px 120px} .haupt.karte{padding:14px 16px 16px} .haupt.karte .detail{margin:12px -16px -16px} .fuss-in{padding:7px 24px} }
+@media (max-width:1100px){ main{padding:12px 20px 120px} .fuss-in{padding:7px 20px} }
+@media (max-width:760px){ .kopf .app-marke,.kopf .home span{display:none} .kopf .wer{font-size:0} .kopf .wer select{font-size:14px;min-width:120px} main{padding:10px 16px 140px} .fuss-in{padding:7px 16px} }
 @media print{.kopf,.fuss,.toast{display:none!important}}
 </style>
 </head>
@@ -305,8 +399,11 @@ dialog::backdrop{background:rgba(23,34,44,.45)}
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg>
       <span>Alle Projekte</span>
     </a>
-    <button class="home" id="zurUebersicht" type="button" hidden>← Lager-Übersicht</button>
-    <div class="marke" id="marke"><b>LagerKit</b><span id="untertitel">Rückstellproben im Büro</span></div>
+    <button class="home" id="zurUebersicht" type="button" hidden title="Lager-Übersicht – alle Rückstellproben im Büro">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18M20 3v18M4 9h16M4 15h16"></path><path d="M7 6h3M13 12h4M7 18h4"></path></svg>
+      <span>Lager-Übersicht</span>
+    </button>
+    <div class="marke" id="marke"><span class="app-marke" title="LagerKit – Rückstellproben im Büro">LagerKit</span><div class="kopf-titel" id="untertitel"><strong>Rückstellproben im Büro</strong></div></div>
     <label class="wer" title="Für Verlängern, Sperren, Platz ändern und Entsorgen steht dein Name dabei">Du bist: <select id="wer" aria-label="Wer bist du?"></select></label>
   </div>
 </header>
@@ -3626,9 +3723,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Die Farbe bleibt LagerKit-Grün. Bedienung und Dateien unverändert.'],
   ['0.4.0', '09.12.2026', 'Rückstellproben erfassen wie in LabelKit: Kacheln je Probenart (PAK, Chlorid, Asbest, Brandgeruch, Sonstige) mit denselben Spalten und Auswahllisten, „+ Probe“, „+ 5“, „Vorbelegung …“, „Für alle Proben gleich“ und die Geführte Eingabe (Strg+Shift+E) – dazu hinten grün die Lagerangaben (Aufbewahren bis, Regalplatz; Behälter, Notiz, Verdacht in Karte und Geführter Eingabe). Was, Attribute und Art entstehen aus den Feldern wie bei „Aus Laborproben übernehmen“; Etikett, Übersicht und Projektzentrale bleiben, wie sie sind. Bisherige Proben stehen unter „Sonstige Proben“ und werden nicht umgeschrieben.'],
   ['0.3.1', '03.12.2026', 'Mehrere Ortstermine: Eine neue Rückstellprobe bekommt als Probenahme den neuesten Ortstermin bis heute (wie in LabelKit) – vorher immer den ersten; oben stehen alle Termine. Vorhandene Proben behalten ihr Datum. Gelbe Zeile, wenn eine ans Labor gegebene Probe seit mehr als 14 Tagen in LabelKit übernommen ist, aber noch ohne Laborauftrag. „in LabelKit · Probe 1 – Laborauftrag gespeichert?“, wenn LagerKit nicht erkennen kann, ob sie schon beim Labor ist. Bei 1366 px Breite sind Regalplatz, „Von“ und „Art“ in der Liste wieder ganz lesbar.'],
   ['0.3.0', '29.11.2026', 'Ans Labor geben: eine Rückstellprobe ganz oder einen Teil ans Labor geben – im selben oder in einem anderen Projekt; LabelKit übernimmt sie mit einem Klick als neue Probe. LagerKit liest danach LabelKit und ResultKit und zeigt „soll ans Labor“, „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“ (nie gespeichert, jedes Mal neu gelesen). Was offen ist, lässt sich nicht entsorgen oder einsammeln; ein Rest im Regal wartet, bis der Bericht ans Büro gegangen ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Eine Projektdatei mit Übergabe wird als neue Fassung gespeichert – ein altes LagerKit-Fenster kann sie nur noch ansehen. Inventur kennt „beim Labor, liegt aber hier“. „📘 Handbuch“ unter „Mehr …“. Sicherheitsnetz: eine zurückgenommene Übergabe, die LabelKit doch übernommen hat, wird gelb gemeldet und die Probe nicht entsorgt; solange eine Übergabe offen ist, bleiben die Texte fest.'],
@@ -4108,8 +4206,10 @@ function neuZeichnen() {
   const a = S.ansicht;
   if (a === 'zugang' || a === 'start') return;
   $('zurUebersicht').hidden = a === 'uebersicht';
-  $('untertitel').innerHTML = a === 'projekt' && S.p ? `<strong>${esc(S.p.name)}</strong>${K.ortstermineText(S.p.info.pj) ? ' · ' + esc(K.ortstermineText(S.p.info.pj)) : ''}`
-    : { uebersicht: 'Rückstellproben im Büro · alle Projekte', einsammeln: 'Fällige einsammeln', platz: 'Regalplatz', aufraeumen: 'Aufräumtag: Altbestand erfassen', inventur: 'Inventur', plaetze: 'Regalplätze', anleitung: 'Kurzanleitung', ueber: 'Über LagerKit' }[a] || '';
+  // 0.5.0 Kopfband wie LabelKit: oben groß das Projekt (bzw. die Ansicht), darunter klein Ortstermin(e) bzw. „Rückstellproben im Büro“
+  const ot = a === 'projekt' && S.p ? K.ortstermineText(S.p.info.pj) : '';
+  $('untertitel').innerHTML = a === 'projekt' && S.p ? `<strong title="${esc(S.p.name)}">${esc(S.p.name)}</strong>${ot ? `<small>${esc(ot)}</small>` : ''}`
+    : `<strong>${{ uebersicht: 'Lager-Übersicht', einsammeln: 'Fällige einsammeln', platz: 'Regalplatz', aufraeumen: 'Aufräumtag: Altbestand erfassen', inventur: 'Inventur', plaetze: 'Regalplätze', anleitung: 'Kurzanleitung', ueber: 'Über LagerKit' }[a] || 'LagerKit'}</strong><small>Rückstellproben im Büro${a === 'uebersicht' ? ' · alle Projekte' : ''}</small>`;
   const m = $('main'), f = document.activeElement, fokus = f && m.contains(f) ? (f.id ? '#' + CSS.escape(f.id) : f.dataset && f.dataset.feld ? `[data-feld="${f.dataset.feld}"][data-id="${CSS.escape(f.dataset.id || '')}"]` : f.dataset && f.dataset.af ? `tr[data-aufr="${CSS.escape(f.closest('tr').dataset.aufr)}"] [data-af="${f.dataset.af}"]` : '') : '';
   const sel = fokus && f.setSelectionRange && /text|search/.test(f.type) ? [f.selectionStart, f.selectionEnd] : null;
   if (a === 'uebersicht') m.innerHTML = uebersichtHtml();
@@ -4133,7 +4233,7 @@ function nachZeichnen() {
   }
 }
 function mehrHtml() {
-  return `<details class="mehr unten" id="mehr"><summary aria-label="Mehr">Mehr …</summary><div class="mehr-pop" role="menu">
+  return `<details class="mehr unten" id="mehr"><summary aria-label="Mehr"><span class="punkte" aria-hidden="true">•••</span>Mehr …</summary><div class="mehr-pop" role="menu">
     ${S.ansicht === 'projekt' && S.p && !S.p.nurLesen ? '<button type="button" role="menuitem" data-aktion="gefuehrt">Geführte Eingabe (Strg+Shift+E)</button><button type="button" role="menuitem" data-aktion="vorbelegung">Vorbelegung …</button><hr>' : ''}
     <button type="button" role="menuitem" data-aktion="ansicht" data-wert="plaetze">Regalplätze …</button>
     <button type="button" role="menuitem" data-aktion="ansicht" data-wert="aufraeumen">Aufräumtag: Altbestand erfassen …</button>
@@ -4489,8 +4589,8 @@ function stufenHtml(P) {
 }
 function kachelnHtml(P, tab, ro) {
   return `<div class="kacheln" role="tablist">${K.ERF_ARTEN.map(a => { const n = tabListe(P, a).filter(p => !p.storniert).length, f = tabListe(P, a).filter(p => !p.storniert && !K.entsorgt(p) && luecken(p).length).length;
-    return `<button type="button" role="tab" class="kachel${a === tab ? ' an' : ''}" aria-selected="${a === tab}" data-aktion="erf-tab" data-art="${a}">${K.ERF_TITEL[a]}${n ? `<span class="pille-erf${f ? ' gelb' : ''}">${n} erfasst${f ? ' · ' + f + ' unvollständig' : ''}</span>` : ''}</button>`; }).join('')}
-    ${ro ? '' : `<button type="button" class="kachel gestrichelt" data-aktion="lk-oeffnen">+ Aus Laborproben übernehmen …</button>`}</div>`;
+    return `<button type="button" role="tab" class="kachel${a === tab ? ' an' : ''}${n ? ' hat' : ''}" aria-selected="${a === tab}" data-aktion="erf-tab" data-art="${a}"><strong>${K.ERF_TITEL[a]}</strong>${n ? `<span class="k-n">${n} erfasst</span>` : ''}${f ? `<span class="k-offen">${f} unvollständig</span>` : ''}</button>`; }).join('')}
+    ${ro ? '' : `<button type="button" class="kachel gestrichelt" data-aktion="lk-oeffnen" title="Aus Laborproben übernehmen: Proben aus LabelKit anhaken, von denen ein Rest im Büro bleibt"><strong>+ Aus Laborproben</strong><span class="k-rest">übernehmen …</span></button>`}</div>`;
 }
 /** Spalten der Kachel: [Überschrift, Schlüssel] – Schlüssel = Feld in p.erfassung, „ort“ oder Feld der Probe (Sonstige) */
 function erfSpalten(art) {
@@ -4548,11 +4648,12 @@ function projektHtml() {
   ${kachelnHtml(P, tab, ro)}
   <div class="spalten">
   <section class="haupt karte">
-    <div class="karte-kopf"><div class="tit"><h2 class="erf-titel">${K.ERF_TITEL[tab]}<span class="leise"> · Rückstellproben in diesem Projekt: ${sichtbar(P).filter(p => !p.storniert).length}</span></h2>
-      <div class="leise" style="font-size:14px">${ERF_REIHE[tab]}. Raum/Ort von groß nach klein: Gebäude → Etage → Raum (+ „Brandraum“), Raumkürzel wie im Büro (KiZ, TRH). ${fristSatz}</div></div>
+    <div class="karte-kopf erf-artkopf"><div class="tit"><div class="erf-arttitel"><h2 class="erf-titel">${K.ERF_TITEL[tab]}</h2><span class="erf-reihe">${ERF_REIHE[tab]}</span></div>
+      <a class="hilfe-chip" href="../aidkit/#wischprobe" target="aidkit" rel="noopener" title="Raum/Ort von groß nach klein: Gebäude → Etage → Raum (+ „Brandraum“), Raumkürzel wie im Büro (KiZ, TRH)">📘 Probenbezeichnung</a></div>
       ${ro ? '' : `<button type="button" class="sp-knopf sp-knopf-app" data-aktion="neu" title="Neue Probe (Strg+Enter) – Probenahme, Von und Regalplatz wie vorbelegt">+ Probe</button>
       <button type="button" class="sp-knopf" data-aktion="neu5">+ 5</button>
       <button type="button" class="sp-knopf" data-aktion="vorbelegung">Vorbelegung …</button>`}</div>
+    <div class="erf-satz">Rückstellproben in diesem Projekt: ${sichtbar(P).filter(p => !p.storniert).length} · ${fristSatz}</div>
     <div class="gleich-leiste">Für alle Proben gleich: ${gleich}${neuSatz ? ` · <span class="lager-hinweis">neue Proben: ${neuSatz}</span>` : ''}${(gPn || gVon) ? ` <button type="button" class="linkknopf" data-aktion="spalten">${P.spaltenZeigen ? 'Spalten ausblenden' : 'Spalten zeigen'}</button>` : ''}</div>
     ${lueckenHtml()}
     <div class="tab-wrap" id="tabelle"><table class="liste erf erf-${tab}"><thead>${kopfZeile}</thead>

@@ -74,7 +74,7 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
   const gehe = async (hash, adresse) => { await page.goto('about:blank'); await page.goto((adresse || url) + (hash ? '#' + hash : '')); await page.evaluate(H); await page.waitForSelector('main h1'); await ruhig(); };
   const zeile = nr => page.locator('tr[data-probe]').filter({ has: page.locator('.nr', { hasText: new RegExp('^R' + nr + '$') }) });
   const waehle = async nr => { await zeile(nr).locator('td').first().click(); await page.waitForSelector('#detail'); };
-  const kopf = async () => (await page.textContent('#untertitel')).replace(/\s+/g, ' ').trim();
+  const kopf = async () => (await page.$eval('#untertitel', e => e.querySelector('small') ? [...e.children].map(c => c.textContent).join(' · ') : e.textContent)).replace(/\s+/g, ' ').trim();   // 0.5.0: Kopfband zweizeilig (Projekt, darunter Ortstermine)
   // 0.4.0: Kacheln wie LabelKit – „Sonstige Proben“ ist die Liste von früher; gleiche Probenahme/„Von“ stehen oben („Spalten zeigen“)
   const kachel = async art => { await page.click(`[data-aktion="erf-tab"][data-art="${art}"]`); await page.waitForSelector(`.kachel.an[data-art="${art}"]`); };
   const spaltenZeigen = async () => { if (await page.locator('[data-aktion="spalten"]', { hasText: 'Spalten zeigen' }).count()) await page.click('[data-aktion="spalten"]'); };

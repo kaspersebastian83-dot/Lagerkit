@@ -11,6 +11,19 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.5.0 (09.12.2026) – Aussehen wie LabelKit
+
+Wunsch Dr. S: LabelKit in LagerKit wiedererkennen. Aufbau, Größen und Bausteine wie LabelKit 5.x, die Farbe bleibt LagerKit-Grün
+(Rückstellproben gehen nicht ans Labor – die eigene Farbe zeigt, in welcher App man ist):
+
+- **Kopfband** dunkel wie die Spektron-Leiste in LabelKit: „Alle Projekte“ und „Lager-Übersicht“ als Symbol, Marke „LagerKit“, das Projekt groß
+  (darunter die Ortstermine), „Du bist“ rechts.
+- **Kacheln** der Probenarten wie LabelKit: eine Zeile, grüne Zahl „n erfasst“, gelb „n unvollständig“, Rand grün sobald es Proben gibt.
+- **Artkarte**: Titel und Reihenfolge in einer Zeile, Hilfe „📘 Probenbezeichnung“ (AidKit), Frist darunter klein; Tabelle mit Rahmen,
+  Kopf ohne Großbuchstaben, ruhige Felder (Rahmen erst beim Überfahren), gewählte Zeile mit Balken links.
+- **Fußleiste** wie LabelKit („••• Mehr …“). Bis 1440 px schmalere Ränder, weil LagerKit zwei Lager-Spalten mehr hat.
+- Bedienung, Dateien und Tests unverändert (nur der Kopf ist jetzt zweizeilig: Tests lesen Projekt und Ortstermine getrennt).
+
 ## 0.4.0 (09.12.2026) – Erfassen wie LabelKit
 
 Wunsch Dr. S: Rückstellproben so anlegen wie Proben in LabelKit, nur mit den Lagerangaben dazu. Vorschlag mit Mockups (Variante A,
