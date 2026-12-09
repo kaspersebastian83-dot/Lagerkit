@@ -3158,7 +3158,7 @@ function ganzLeer(p) {
   // 0.4.0: Bei Proben aus einer Kachel (PAK, Chlorid, Asbest, Brandgeruch) sind Was und Attribute gebildet – leer heißt dort: kein Einzelfeld
   // ausgefüllt (die Vorgabe 600 cm² zählt nicht), kein Raum/Ort, keine Notiz, kein Behälter
   const e = p.erfassung, gebildet = !!(e && erfTexte(e));
-  if (gebildet && (ERF_FELDER[e.art] || []).some(k => k !== 'cm2' && t2(e[k]))) return false;
+  if (gebildet && (ERF_FELDER[e.art] || []).some(k => t2(e[k]) && !(k === 'cm2' && t2(e[k]) === '600'))) return false;   // nur die unveränderte Vorgabe 600 cm² zählt nicht
   return !(gebildet ? ['ort', 'notiz', 'behaelter', 'gefunden'] : ['was', 'ort', 'attribute', 'notiz', 'behaelter', 'gefunden']).some(k => t2(p[k])) && !p.verdacht && !(p.fristen || []).length && !(p.sperren || []).length;
 }
 function renummerieren(proben, am) {

@@ -58,6 +58,7 @@ t('„ganz leer“: Vorgabe 600 cm² und gebildetes Was zählen nicht, ein Einze
   assert.equal(K.ganzLeer(leer), true);
   assert.equal(K.ganzLeer(Object.assign(kopie(leer), { ort: 'EG Flur' })), false);
   const mit = kopie(leer); K.erfSetzen(mit, 'oberflaeche', 'Ansicht'); assert.equal(K.ganzLeer(mit), false);
+  const flaeche = kopie(leer); K.erfSetzen(flaeche, 'cm2', '100'); assert.equal(K.ganzLeer(flaeche), false, 'geänderte Fläche zählt (Codex-Befund PR #5)');
   assert.equal(K.ganzLeer(Object.assign(kopie(leer), { behaelter: 'Glas' })), false);
   assert.equal(K.ganzLeer(K.erfAnwenden(D.probe({ id: 'b', nr: 2, erfassung: K.erfNeu('brandgeruch') }))), true);
   // alte Regel unverändert
