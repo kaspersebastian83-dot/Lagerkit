@@ -177,6 +177,36 @@ details.klapp[open] > summary{border-bottom:1px solid var(--sp-line)}
 .erf .ro{color:#3a4954}
 .erf .klein{font-size:12px;color:var(--sp-muted)}
 .erf .quelle{font-size:12px;color:var(--sp-app-dunkel)}
+/* 0.4.0: Erfassen wie LabelKit – Kopf mit Schritten, Kacheln je Probenart, „Für alle Proben gleich“, Lager-Spalten grün hinterlegt */
+.erf-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 10px}
+.erf-kopf h1{font-size:23px;margin:0}
+.stufen{display:flex;align-items:center;gap:10px;color:var(--sp-muted);font-size:15px}
+.stufe{display:inline-flex;align-items:center;gap:7px}.stufe.an{color:var(--sp-text);font-weight:700}
+.stufe .kreis{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #b9c0c6;font-size:13px;font-weight:700;background:#fff}
+.stufe.an .kreis{background:var(--sp-app);border-color:var(--sp-app);color:#fff}.stufe.fertig .kreis{border-color:var(--sp-app);color:var(--sp-app-dunkel)}
+.stufen .strich{width:22px;height:2px;background:#d3d8dc}
+.kacheln{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.kachel{border:2px solid #cfd8bf;border-radius:10px;background:#fff;padding:9px 14px;font:inherit;font-weight:700;color:var(--sp-text);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.kachel.an{border-color:var(--sp-app);box-shadow:0 0 0 3px #e6eed8}
+.kachel.gestrichelt{border-style:dashed;color:var(--sp-app-dunkel);font-weight:600}
+.pille-erf{background:#e4f2e0;color:#2f6b2a;border-radius:10px;font-size:12.5px;padding:2px 8px;font-weight:600}.pille-erf.gelb{background:var(--sp-gap);color:#6b5600}
+.erf-titel{font-size:20px;margin:0}.erf-titel .leise{font-size:14px;font-weight:400}
+.gleich-leiste{margin:0 18px 10px;background:#f6f7f8;border:1px solid var(--sp-line);border-radius:8px;padding:9px 14px;font-size:14.5px}
+.gleich-leiste .lager-hinweis{background:#eef3e3;border-radius:5px;padding:1px 6px}
+.erf th.lager{background:#eef3e3;color:var(--sp-app-dunkel)}.erf td.lager{background:#f8faf3}
+.erf .akt{margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}.erf .akt .linkknopf{font-size:12.5px}
+.erf input[data-feld="attribute"]{min-width:90px}
+.erf select.matrix{max-width:200px}.erf input.cm2{width:70px}
+.erf td.leer-erf{text-align:center;padding:26px 18px!important}
+.lager-block{background:#eef3e3;border-radius:10px;padding:6px 14px 10px;margin-top:8px}
+.lager-titel{font-weight:700;color:var(--sp-app-dunkel);font-size:14px;margin-bottom:4px}
+dialog.gf{width:min(600px,94vw);max-height:96vh}
+.gf-kopf{display:flex;align-items:baseline;gap:12px;background:#f3f4f2;border:1px solid var(--sp-line);border-radius:8px;padding:8px 12px;margin:6px 0 4px}
+.gf-nr{font-weight:700;font-size:16px}
+.gf-felder{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.gf-felder label.f{margin:0;font-size:13.5px}.gf-felder .breit{grid-column:1 / -1}
+.gf-felder label.f input[type=text],.gf-felder label.f select{width:100%;height:38px;border:1.5px solid var(--sp-line2);border-radius:8px;padding:0 10px;background:#fff}
+.gf-felder .luecke{background:var(--sp-gap)!important;border-color:#d6b800!important}
+.gf-felder .unbek{font-size:13px;font-weight:400}
 .unbek{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sp-muted);margin-top:3px;white-space:nowrap}
 .unbek input{accent-color:var(--sp-app-dunkel)}
 .detail{padding:14px 18px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--sp-line)}
@@ -3100,7 +3130,8 @@ function laborproben(lk) {
       aus.push({ liste, id: p.id, nr, label: bg ? 'B' + nr : 'P' + nr, art, storniert: !!p.storniert, was, ort, attribute,
         probenahme: bg ? lkDatum(lk.brandgeruchDatum) : lkDatum(p.datum), matrix: t2(p.matrix), artLager, titel,
         ausLager: bg ? null : ausLagerVon(p), auftrag: !bg && A ? (A.von(p) || '') : '', fest: !!(p.nrFest && LK_UEBERGABE.has(String(p.nrFest.anlass || ''))),
-        festSonst: !!(p.nrFest && !LK_UEBERGABE.has(String(p.nrFest.anlass || ''))) });   // 0.3.1 (F5): fest, aber nicht bei einer Übergabe (z. B. Etiketten)
+        festSonst: !!(p.nrFest && !LK_UEBERGABE.has(String(p.nrFest.anlass || ''))),   // 0.3.1 (F5)
+        roh: { z1: t2(p.z1), z3: t2(p.z3), z4: t2(p.z4), zustand: t2(p.zustand), matrix: t2(p.matrix), cm2: t2(p.cm2) } });   // 0.4.0: Einzelfelder für die Kacheln   // 0.3.1 (F5): fest, aber nicht bei einer Übergabe (z. B. Etiketten)
     }
   }
   return aus.sort((a, b) => (a.liste === 'brandgeruchProben') - (b.liste === 'brandgeruchProben') || a.nr - b.nr);
@@ -3124,7 +3155,11 @@ const naechsteNr = proben => da(proben).reduce((m, p) => Math.max(m, Number(p.nr
 function ganzLeer(p) {
   if (!p || istFest(p) || p.quelle || blankoCodes(p).length) return false;   // mit Blanko-Etikett: der Code ist vergeben → stornieren statt löschen
   if ((p.ansLabor || []).length) return false;   // 0.3.0: mit Übergabe ans Labor nie „leer“
-  return !['was', 'ort', 'attribute', 'notiz', 'behaelter', 'gefunden'].some(k => t2(p[k])) && !p.verdacht && !(p.fristen || []).length && !(p.sperren || []).length;
+  // 0.4.0: Bei Proben aus einer Kachel (PAK, Chlorid, Asbest, Brandgeruch) sind Was und Attribute gebildet – leer heißt dort: kein Einzelfeld
+  // ausgefüllt (die Vorgabe 600 cm² zählt nicht), kein Raum/Ort, keine Notiz, kein Behälter
+  const e = p.erfassung, gebildet = !!(e && erfTexte(e));
+  if (gebildet && (ERF_FELDER[e.art] || []).some(k => k !== 'cm2' && t2(e[k]))) return false;
+  return !(gebildet ? ['ort', 'notiz', 'behaelter', 'gefunden'] : ['was', 'ort', 'attribute', 'notiz', 'behaelter', 'gefunden']).some(k => t2(p[k])) && !p.verdacht && !(p.fristen || []).length && !(p.sperren || []).length;
 }
 function renummerieren(proben, am) {
   if (festeDa(proben)) return [];
@@ -3493,6 +3528,73 @@ async function belegSchreiben(io, beleg, opt) {
   throw new Error('Der Beleg ließ sich nicht sicher ablegen.');
 }
 
+/* ---------- Erfassen wie LabelKit (ab 0.4.0, Entscheidung Dr. S 09.12.2026: Variante A) ----------
+   Kacheln je Probenart mit denselben Spalten, Auswahllisten und derselben Reihenfolge wie LabelKit 5.9.0. Die Einzelfelder stehen
+   zusätzlich in p.erfassung; Was, Attribute und Art werden daraus gebildet (genau wie „Aus Laborproben übernehmen“) und weiter
+   geschrieben – Etikett, Übersicht, Index, Projektzentrale und LabelKit „Aus LagerKit übernehmen“ lesen nur diese. Proben ohne
+   p.erfassung (alles vor 0.4.0) stehen unter „Sonstige Proben“ (Übernommene unter ihrer LabelKit-Art) und werden nie umgeschrieben. */
+const ERF_ARTEN = ['pak', 'chlorid', 'asbest', 'brandgeruch', 'sonstige'];
+const ERF_TITEL = { pak: 'PAK-Wischproben', chlorid: 'Chlorid-Wischproben', asbest: 'Asbestproben', brandgeruch: 'Brandgeruch', sonstige: 'Sonstige Proben' };
+const ERF_FELDER = { pak: ['beaufschlagung', 'oberflaeche', 'cm2'], chlorid: ['beaufschlagung', 'oberflaeche', 'cm2'], asbest: ['bauteil', 'bindung', 'zustand', 'matrix'],
+  brandgeruch: ['beschreibung'], sonstige: [] };
+// gleiche Listen wie LabelKit 5.9.0 (BEAUFSCHLAGUNG, OBERFLAECHEN, ASBEST_MATRICES, ASBEST_*_VORSCHLAEGE)
+const BEAUFSCHLAGUNG = ['gereinigt', 'mit Belag', 'leicht verrußt', 'verrußt', 'mit Ruß', 'mit Kondensat', 'mit Staub'];
+const OBERFLAECHEN = ['Aufsicht', 'Ansicht', 'Untersicht'];
+const ASBEST_MATRICES = [
+  { gruppe: 'Nachweisgrenze 1 %', liste: ['Faserzementprodukte (z.B. Eternit)', 'Promabest (Leichtbauplatten)', 'Pappen', 'Schnüre', 'Dichtungen', 'Cushion-Vinyl (Bodenbelag)', 'Fußbodenplatten (Flexplatten)', 'Rohrisolierungen (Diatomeen-Basis)', 'KMF-Deckenplatten'] },
+  { gruppe: 'Nachweisgrenze 0,1 – 1 %', liste: ['Bituminöse Proben / Kleber', 'Kitte'] },
+  { gruppe: 'Nachweisgrenze 0,001 – 0,003 %', liste: ['Rohrisolierungen (Gips-Basis)', 'Farben', 'Estriche', 'Ausgleichsmassen', 'Putze / Spachtelmassen'] },
+  { gruppe: 'Weitere', liste: ['Kontaktprobe', 'Luft (Raumluft)', 'Sonstige'] }];
+const ASBEST_BAUTEIL = ['Dacheindeckung Wellplatten (Faserzement)', 'Fassadenplatten (Faserzement)', 'Fensterbank (Faserzement)', 'Lüftungs-/Abwasserrohr (Faserzement)',
+  'Blumenkasten / Formteil (Faserzement)', 'Bodenbelag Floor-Flex-Platten', 'Bodenbelag Cushion-Vinyl', 'Bodenbelagskleber (schwarz, bituminös)', 'Fliesenkleber', 'Wandputz',
+  'Deckenputz / Spritzputz', 'Spachtelmasse', 'Estrich / Ausgleichsmasse', 'Fensterkitt', 'Fugenmasse / Dichtstoff', 'Leichtbauplatte / Brandschutzplatte',
+  'Brandschutztür (Füllung)', 'Rohrisolierung', 'Dichtung (Ofen, Flansch)', 'Nachtspeicherofen', 'Pappe / Unterlage', 'Farbe / Anstrich', 'Bruchstücke im Brandschutt'];
+const ASBEST_BINDUNG = ['fest gebunden', 'schwach gebunden', 'unklar'];
+const ASBEST_ZUSTAND = ['intakt', 'brandbeaufschlagt', 'geplatzt / zerstört', 'Bruchstücke im Brandschutt', 'beschädigt (mechanisch)'];
+const WAS_VORSCHLAEGE = ['Brandschutt', 'Asche', 'Löschmittel', 'Löschpulver', 'Putz', 'Estrich', 'Dämmung', 'Holz', 'Kunststoff', 'Textil', 'Bohrkern'];
+const LK_LISTE_ERF = { proben: 'pak', chloridProben: 'chlorid', asbestProben: 'asbest', brandgeruchProben: 'brandgeruch', sonstigeProben: 'sonstige' };
+/** Kachel einer Probe: eigene Erfassung, sonst die LabelKit-Liste der Quelle, sonst „Sonstige“ */
+function erfArt(p) {
+  if (p && p.erfassung && ERF_ARTEN.includes(p.erfassung.art)) return p.erfassung.art;
+  if (p && p.quelle && LK_LISTE_ERF[p.quelle.liste]) return LK_LISTE_ERF[p.quelle.liste];
+  return 'sonstige';
+}
+/** Was, Attribute und Art aus den Einzelfeldern – dieselbe Regel wie laborproben() (Aus Laborproben übernehmen). null bei „Sonstige“ (dort direkt). */
+function erfTexte(e) {
+  if (!e || typeof e !== 'object') return null;
+  switch (e.art) {
+    case 'pak': case 'chlorid': return { was: 'Wischprobe (Doppel) ' + (e.art === 'pak' ? 'PAK' : 'Chlorid'), attribute: verbinde(e.beaufschlagung, e.oberflaeche), art: 'Wischprobe (Doppel)' };
+    case 'asbest': return { was: t2(e.bauteil) || t2(e.matrix) || 'Asbest Material', attribute: verbinde(e.bindung, e.zustand), art: 'Materialprobe' };
+    case 'brandgeruch': return { was: 'Brandgeruch-Probe' + (t2(e.beschreibung) ? ' · ' + t2(e.beschreibung) : ''), attribute: '', art: 'Brandgeruch-Probe' };
+    default: return null;
+  }
+}
+/** Neue Erfassung einer Art (Vorgaben wie LabelKit: Wischproben 600 cm²) */
+function erfNeu(art, vorgabe) {
+  const a = ERF_ARTEN.includes(art) ? art : 'sonstige', e = { art: a };
+  for (const k of ERF_FELDER[a]) e[k] = '';
+  if (a === 'pak' || a === 'chlorid') e.cm2 = '600';
+  if (vorgabe) for (const k of ERF_FELDER[a]) if (vorgabe[k] != null && vorgabe[k] !== '') e[k] = text(vorgabe[k], 200);
+  return e;
+}
+/** Ein Feld der Erfassung setzen und Was/Attribute/Art nachziehen. Gibt true zurück, wenn sich etwas geändert hat. */
+function erfSetzen(p, feld, wert) {
+  if (!p || !p.erfassung || !(ERF_FELDER[p.erfassung.art] || []).includes(feld)) return false;
+  const w = text(wert, 200); if ((p.erfassung[feld] || '') === w) return false;
+  p.erfassung = Object.assign({}, p.erfassung, { [feld]: w });
+  erfAnwenden(p);
+  return true;
+}
+function erfAnwenden(p) { const t = erfTexte(p && p.erfassung); if (t) Object.assign(p, t); return p; }
+/** Einzelfelder einer LabelKit-Probe (laborproben(): roh) für „Aus Laborproben übernehmen“ */
+function erfAusLabelKit(x) {
+  const a = LK_LISTE_ERF[x && x.liste], r = (x && x.roh) || {};
+  if (!a || a === 'sonstige') return null;
+  if (a === 'pak' || a === 'chlorid') return { art: a, beaufschlagung: t2(r.z3), oberflaeche: t2(r.z4), cm2: t2(r.cm2) };
+  if (a === 'asbest') return { art: a, bauteil: t2(r.z3), bindung: t2(r.z4), zustand: t2(r.zustand), matrix: t2(r.matrix) };
+  return { art: a, beschreibung: t2(r.z1) };
+}
+
 const api = { VERSION, FORMAT, ARTEN, BEHAELTER, STANDARD_MONATE, BALD_TAGE, gueltig, monatsende, fristAb, plusTage, de, ausDe, berlinTag, heuteTag,
   PROJ_RE, maNorm, leseProjektordner, mitarbeiterLesen, projektNr, vorSpektron, rCode, uCode, pCode, codeLesen, sucheLesen, qrMatrix, qrSvg,
   neueId, text, warumOk, letzter, sperre, entsorgt, nichtGefunden, handFrist, frist, zustand, fristText, uebergabeTag, bueroAufgabeLesen, altUebergabeLesen,
@@ -3502,7 +3604,8 @@ const api = { VERSION, FORMAT, ARTEN, BEHAELTER, STANDARD_MONATE, BALD_TAGE, gue
   INVENTUR_MONATE, WOHIN, BLANKO_MAX, plusMonate, bCode, blankoCodes, seitTag, inventurAbgleich, inventurProbe, inventurPruefung, letzteInventur, inventurFaellig,
   blankoFrei, blankoUeberschneidung, blankoStand, blankoReservieren, blankoZuordnen, wohinVorschlag, wohinText, kuerzelDatei, BELEG_RE, inventurName, belegSchreiben,
   PROJEKT_FASSUNG, LABOR_OFFEN_TAGE, LABOR_WARTEN_MONATE, LABOR_LK_TAGE, ortstermine, probenahmeVorschlag, ortstermineText, LK_UEBERGABE, ausLagerVon, lkAuftraegeBekannt, ergebnisProben, hatUebergabe, uebergaben, uebergabeStand, laborZustand,
-  laborCtx, ansLaborGrund, laborHinweise, laborText, laborKurz, briefEintrag, alterText, istBeimLabor, aufPlatteListe };
+  laborCtx, ansLaborGrund, laborHinweise, laborText, laborKurz, briefEintrag, alterText, istBeimLabor, aufPlatteListe,
+  ERF_ARTEN, ERF_TITEL, ERF_FELDER, BEAUFSCHLAGUNG, OBERFLAECHEN, ASBEST_MATRICES, ASBEST_BAUTEIL, ASBEST_BINDUNG, ASBEST_ZUSTAND, WAS_VORSCHLAEGE, erfArt, erfTexte, erfNeu, erfSetzen, erfAnwenden, erfAusLabelKit };
 root.LagerKern = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3510,9 +3613,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.4.0';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.4.0', '09.12.2026', 'Rückstellproben erfassen wie in LabelKit: Kacheln je Probenart (PAK, Chlorid, Asbest, Brandgeruch, Sonstige) mit denselben Spalten und Auswahllisten, „+ Probe“, „+ 5“, „Vorbelegung …“, „Für alle Proben gleich“ und die Geführte Eingabe (Strg+Shift+E) – dazu hinten grün die Lagerangaben (Aufbewahren bis, Regalplatz; Behälter, Notiz, Verdacht in Karte und Geführter Eingabe). Was, Attribute und Art entstehen aus den Feldern wie bei „Aus Laborproben übernehmen“; Etikett, Übersicht und Projektzentrale bleiben, wie sie sind. Bisherige Proben stehen unter „Sonstige Proben“ und werden nicht umgeschrieben.'],
   ['0.3.1', '03.12.2026', 'Mehrere Ortstermine: Eine neue Rückstellprobe bekommt als Probenahme den neuesten Ortstermin bis heute (wie in LabelKit) – vorher immer den ersten; oben stehen alle Termine. Vorhandene Proben behalten ihr Datum. Gelbe Zeile, wenn eine ans Labor gegebene Probe seit mehr als 14 Tagen in LabelKit übernommen ist, aber noch ohne Laborauftrag. „in LabelKit · Probe 1 – Laborauftrag gespeichert?“, wenn LagerKit nicht erkennen kann, ob sie schon beim Labor ist. Bei 1366 px Breite sind Regalplatz, „Von“ und „Art“ in der Liste wieder ganz lesbar.'],
   ['0.3.0', '29.11.2026', 'Ans Labor geben: eine Rückstellprobe ganz oder einen Teil ans Labor geben – im selben oder in einem anderen Projekt; LabelKit übernimmt sie mit einem Klick als neue Probe. LagerKit liest danach LabelKit und ResultKit und zeigt „soll ans Labor“, „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“ (nie gespeichert, jedes Mal neu gelesen). Was offen ist, lässt sich nicht entsorgen oder einsammeln; ein Rest im Regal wartet, bis der Bericht ans Büro gegangen ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Eine Projektdatei mit Übergabe wird als neue Fassung gespeichert – ein altes LagerKit-Fenster kann sie nur noch ansehen. Inventur kennt „beim Labor, liegt aber hier“. „📘 Handbuch“ unter „Mehr …“. Sicherheitsnetz: eine zurückgenommene Übergabe, die LabelKit doch übernommen hat, wird gelb gemeldet und die Probe nicht entsorgt; solange eine Übergabe offen ist, bleiben die Texte fest.'],
   ['0.2.0', '21.11.2026', 'Inventur: Regal Platz für Platz prüfen (Platz scannen, Proben scannen, „Platz fertig“) – beim Prüfen bucht ein Scan nie um; danach jede Korrektur mit einem Klick und Namen; gespeichert und druckbar; „zuletzt geprüft“ je Platz und eine ruhige Erinnerung nach drei Monaten. Blanko-Etiketten mit eigenen Nummern (LKB0001 …), vor dem Druck sicher für alle PCs reserviert; ein freies Blanko-Etikett scannen legt eine neue Rückstellprobe an, die über beide Codes gefunden wird. Einsammeln mit „wohin“ (Restmüll, Gefährlicher Abfall, Asbestabfall, zurück an Auftraggeber, Sonstiges); jedes „Eintragen“ legt die Entsorgungsliste als festen Beleg ab, unter „Entsorgt“ anzusehen und zu drucken.'],
@@ -4017,6 +4121,7 @@ function nachZeichnen() {
 }
 function mehrHtml() {
   return `<details class="mehr unten" id="mehr"><summary aria-label="Mehr">Mehr …</summary><div class="mehr-pop" role="menu">
+    ${S.ansicht === 'projekt' && S.p && !S.p.nurLesen ? '<button type="button" role="menuitem" data-aktion="gefuehrt">Geführte Eingabe (Strg+Shift+E)</button><button type="button" role="menuitem" data-aktion="vorbelegung">Vorbelegung …</button><hr>' : ''}
     <button type="button" role="menuitem" data-aktion="ansicht" data-wert="plaetze">Regalplätze …</button>
     <button type="button" role="menuitem" data-aktion="ansicht" data-wert="aufraeumen">Aufräumtag: Altbestand erfassen …</button>
     <button type="button" role="menuitem" data-aktion="ansicht" data-wert="inventur">Inventur …</button>
@@ -4218,7 +4323,8 @@ function lkAbgleichen(P) {
     if (!p.quelle || P.nurLesen) continue;
     const l = nach.get(K.quelleKey(p.quelle)); if (!l) continue;
     const neu = { was: l.was, ort: l.ort, attribute: l.attribute, probenahme: l.probenahme };
-    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr) { Object.assign(p, neu); p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
+    const erf = p.erfassung ? K.erfAusLabelKit(l) : null;   // 0.4.0: Einzelfelder der Kachel nur, wenn schon da (Anzeige)
+    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr || (erf && JSON.stringify(erf) !== JSON.stringify(p.erfassung))) { Object.assign(p, neu); if (erf) p.erfassung = erf; p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
   }
 }
 const sichtbar = P => K.da(P.proben).sort((a, b) => a.nr - b.nr);
@@ -4312,12 +4418,21 @@ document.addEventListener('visibilitychange', () => {
   laborNeuLesen().catch(() => {});
 });
 window.addEventListener('beforeunload', e => { if (S.p && (S.p.aus.size || S.p.speichert)) { projektSpeichern(); e.preventDefault(); e.returnValue = ''; } });
-function neueProbe(P, felder) {
-  const letzterPlatz = (sichtbar(P).filter(p => p.platz).pop() || {}).platz || lokal.get('lagerkit-letzter-platz') || '';
+/** Vorbelegung neuer Proben (0.4.0): Probenahme, Von, Regalplatz, Behälter – aus „Vorbelegung …“, sonst wie bisher (Ortstermin, Kürzel aus dem Ordner, letzter Platz) */
+function vorbelegung(P) {
+  const v = P.vb || {}, letzterPlatz = v.platz || (sichtbar(P).filter(p => p.platz).pop() || {}).platz || lokal.get('lagerkit-letzter-platz') || '';
+  return { probenahme: v.probenahme || K.probenahmeVorschlag(P.info.pj, heute()), von: v.von != null && v.von !== '' ? v.von : (P.ordner.kuerzel || ''),
+    platz: platzVon(letzterPlatz) && !platzVon(letzterPlatz).nichtMehr ? letzterPlatz : '', behaelter: v.behaelter || '', erf: v.erf || {} };
+}
+function neueProbe(P, felder, art) {
+  const vb = vorbelegung(P), a = art || (felder ? null : erfTab(P));
+  // Sonstige: ohne Einzelfelder – die Probe sieht in der Datei aus wie vor 0.4.0 (Was, Raum/Ort, Attribute, Art direkt)
+  const erf = a && a !== 'sonstige' ? K.erfNeu(a, (P.vb && P.vb.erf && P.vb.erf[a]) || null) : null;
   const p = Object.assign({ id: K.neueId(), nr: K.naechsteNr(P.proben), erfasst: jetzt(), erfasstVon: S.wer || '', geaendert: jetzt(),
-    was: '', ort: '', attribute: '', art: 'Sonstige', behaelter: '', probenahme: K.probenahmeVorschlag(P.info.pj, heute()), probenahmeUnbekannt: false,
-    von: P.ordner.kuerzel || '', platz: platzVon(letzterPlatz) && !platzVon(letzterPlatz).nichtMehr ? letzterPlatz : '', notiz: '', verdacht: false, quelle: null,
-    codes: [], fristen: [], sperren: [], plaetze: [], ereignisse: [], gedruckt: [], ansLabor: [], wohin: '' }, felder || {});
+    was: '', ort: '', attribute: '', art: (a === 'sonstige' && P.vb && P.vb.art) || 'Sonstige', behaelter: vb.behaelter, probenahme: vb.probenahme, probenahmeUnbekannt: false,
+    von: vb.von, platz: vb.platz, notiz: '', verdacht: false, quelle: null,
+    codes: [], fristen: [], sperren: [], plaetze: [], ereignisse: [], gedruckt: [], ansLabor: [], wohin: '' }, erf ? { erfassung: erf } : {}, felder || {});
+  if (p.erfassung) K.erfAnwenden(p);
   P.proben.push(p); geaendert(p);
   return p;
 }
@@ -4331,24 +4446,112 @@ function projektMeldungenHtml(P) {
   const kommenHtml = kommen.map(b => `<div class="meldung gelb"><span>Rückstellprobe aus dem Lager soll hier ans Labor: ${esc(b.probe.projekt)} R${esc(b.probe.nr)}${b.texte && b.texte.was ? ' ' + esc(b.texte.was) : ''} (${b.art === 'ganz' ? 'ganz' : 'Teil'}) – in LabelKit übernehmen.</span><button type="button" class="sp-knopf" data-aktion="labelkit-oeffnen" data-ordner="${esc(P.name)}" data-lager="${esc(b.id)}">LabelKit öffnen</button></div>`).join('');
   return `${meldungenHtml()}${P.nurLesen ? `<div class="meldung err"><span>${P.nurLesen}</span></div>` : ''}${P.info.fehler.map(f => `<div class="meldung warn"><span>${esc(f)}</span></div>`).join('')}${vor}${kommenHtml}`;
 }
+/* ---------- 0.4.0: Erfassen wie LabelKit – Kacheln je Probenart, Spalten wie dort, Lager-Spalten hinten ---------- */
+const ERF_REIHE = { pak: 'Raum/Ort · Beaufschlagung · Oberfläche – wie in LabelKit', chlorid: 'Raum/Ort · Beaufschlagung · Oberfläche – wie in LabelKit',
+  asbest: 'Raum/Ort · Bauteil/Material · Bindung · Zustand · Matrix – wie in LabelKit', brandgeruch: 'Probenbeschreibung · Raum/Ort – wie in LabelKit',
+  sonstige: 'Was · Raum/Ort · Art (Brandschutt, Löschmittel, Bohrkern-Rest …), Oberfläche/Attribute in der Karte' };
+/** Aktuelle Kachel des Projekts: gewählt, sonst die der zuletzt erfassten Probe, sonst PAK */
+function erfTab(P) {
+  // gescannte, gesuchte oder anderswo gewählte Probe: einmal in ihre Kachel wechseln (danach darf man frei wechseln)
+  const ziel = P.blitz || P.gewaehlt;
+  if (ziel && P.tabFuer !== ziel) { const b = probeVon(ziel); P.tabFuer = ziel; if (b) P.tab = K.erfArt(b); }
+  if (!K.ERF_ARTEN.includes(P.tab)) {
+    const l = sichtbar(P).filter(p => !p.storniert && !K.entsorgt(p)).sort((a, b) => String(a.erfasst || '').localeCompare(String(b.erfasst || '')));
+    P.tab = l.length ? K.erfArt(l[l.length - 1]) : 'pak';
+  }
+  return P.tab;
+}
+const tabListe = (P, art) => sichtbar(P).filter(p => K.erfArt(p) === art);
+/** Gleiche Probenahme bzw. „Von“ bei allen (nicht stornierten) Proben der Kachel → Spalte ausblenden, oben „Für alle Proben gleich“ */
+function gemeinsam(liste, feld) {
+  const l = liste.filter(p => !p.storniert && !K.entsorgt(p)); if (!l.length) return null;
+  const w = p => feld === 'probenahme' ? (p.probenahmeUnbekannt ? 'unbekannt' : p.probenahme || '') : (p[feld] || '');
+  const v = w(l[0]); return v && l.every(p => w(p) === v) ? v : null;
+}
+function stufenHtml(P) {
+  const l = sichtbar(P).filter(p => !p.storniert && !K.entsorgt(p));
+  const erf = l.length && !l.some(p => luecken(p).length), druck = erf && druckbar(P).every(p => p.nrFest && !neuDruckenNoetig(p));
+  const s = (n, t, fertig, an, extra) => `<span class="stufe${an ? ' an' : ''}${fertig ? ' fertig' : ''}"${extra || ''}><span class="kreis">${fertig ? '✓' : n}</span>${t}</span>`;
+  return `<div class="stufen">${s(1, 'Proben erfassen', erf, !erf)}<span class="strich"></span>${s(2, 'Etiketten drucken', druck, erf && !druck)}<span class="strich"></span>${s(3, 'Einräumen', false, druck, ' title="Regalplatz-Code scannen, dann die Proben – oder am Regalplatz „Proben hier einräumen“"')}</div>`;
+}
+function kachelnHtml(P, tab, ro) {
+  return `<div class="kacheln" role="tablist">${K.ERF_ARTEN.map(a => { const n = tabListe(P, a).filter(p => !p.storniert).length, f = tabListe(P, a).filter(p => !p.storniert && !K.entsorgt(p) && luecken(p).length).length;
+    return `<button type="button" role="tab" class="kachel${a === tab ? ' an' : ''}" aria-selected="${a === tab}" data-aktion="erf-tab" data-art="${a}">${K.ERF_TITEL[a]}${n ? `<span class="pille-erf${f ? ' gelb' : ''}">${n} erfasst${f ? ' · ' + f + ' unvollständig' : ''}</span>` : ''}</button>`; }).join('')}
+    ${ro ? '' : `<button type="button" class="kachel gestrichelt" data-aktion="lk-oeffnen">+ Aus Laborproben übernehmen …</button>`}</div>`;
+}
+/** Spalten der Kachel: [Überschrift, Schlüssel] – Schlüssel = Feld in p.erfassung, „ort“ oder Feld der Probe (Sonstige) */
+function erfSpalten(art) {
+  switch (art) {
+    case 'pak': case 'chlorid': return [['Raum / Ort', 'ort'], ['Beaufschlagung', 'beaufschlagung'], ['Oberflächenart', 'oberflaeche'], ['cm²', 'cm2']];
+    case 'asbest': return [['Raum / Ort', 'ort'], ['Bauteil / Material', 'bauteil'], ['Bindung', 'bindung'], ['Zustand', 'zustand'], ['Matrix', 'matrix']];
+    case 'brandgeruch': return [['Probenbeschreibung', 'beschreibung'], ['Raum / Ort', 'ort']];
+    default: return [['Was', 'was'], ['Raum / Ort', 'ort'], ['Art', 'art']];   // wie bis 0.3.1; Oberfläche/Attribute in der Karte
+  }
+}
+function asbestMatrixOptionen(w) {
+  const alle = K.ASBEST_MATRICES.flatMap(g => g.liste);
+  return `<option value="">– wählen –</option>${w && !alle.includes(w) ? `<option selected>${esc(w)}</option>` : ''}${K.ASBEST_MATRICES.map(g => `<optgroup label="${esc(g.gruppe)}">${g.liste.map(m => `<option${m === w ? ' selected' : ''}>${esc(m)}</option>`).join('')}</optgroup>`).join('')}`;
+}
+const wahlOptionen = (liste, w) => `<option value="">– wählen –</option>${w && !liste.includes(w) ? `<option selected>${esc(w)}</option>` : ''}${liste.map(x => `<option${x === w ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
+/** Ein Eingabefeld der Kachel (Zeile und Geführte Eingabe teilen es). fest = nur Text. */
+function erfFeldHtml(p, key, fest, gelbK, extra) {
+  const id = esc(p.id), e = p.erfassung || {}, aria = `aria-label="${esc(key)}, R${p.nr}"`;
+  const istErf = !['ort', 'was', 'attribute', 'art'].includes(key);
+  const wert = istErf ? (e[key] || '') : (p[key] || '');
+  if (fest) return `<div class="ro${gelbK}">${esc(wert || '–')}</div>`;
+  const df = istErf ? 'erf-' + key : key, cls = gelbK ? ` class="${gelbK.trim()}"` : '';
+  switch (key) {
+    case 'beaufschlagung': return `<select data-feld="${df}" data-id="${id}" ${aria}>${wahlOptionen(K.BEAUFSCHLAGUNG, wert)}</select>`;
+    case 'oberflaeche': return `<select data-feld="${df}" data-id="${id}" ${aria}>${wahlOptionen(K.OBERFLAECHEN, wert)}</select>`;
+    case 'matrix': return `<select data-feld="${df}" data-id="${id}" ${aria} class="matrix">${asbestMatrixOptionen(wert)}</select>`;
+    case 'art': return `<select data-feld="art" data-id="${id}" ${aria}>${K.ARTEN.map(a => `<option${a === p.art ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`;
+    case 'cm2': return `<input type="text" inputmode="numeric" data-feld="${df}" data-id="${id}" value="${esc(wert)}" class="cm2" ${aria}>`;
+    case 'bauteil': return `<input type="text" data-feld="${df}" data-id="${id}" value="${esc(wert)}" list="dlBauteil" placeholder="z. B. Fliesenkleber" ${aria}>`;
+    case 'bindung': return `<input type="text" data-feld="${df}" data-id="${id}" value="${esc(wert)}" list="dlBindung" ${aria}>`;
+    case 'zustand': return `<input type="text" data-feld="${df}" data-id="${id}" value="${esc(wert)}" list="dlZustand" ${aria}>`;
+    case 'ort': return `<input type="text" data-feld="ort" data-id="${id}" value="${esc(wert)}"${cls} list="dlOrte" placeholder="z. B. EG Küche" ${aria}${extra || ''}>`;
+    case 'was': return `<input type="text" data-feld="was" data-id="${id}" value="${esc(wert)}"${cls} list="dlWas" placeholder="z. B. Brandschutt" ${aria}${extra || ''}>`;
+    case 'beschreibung': return `<input type="text" data-feld="${df}" data-id="${id}" value="${esc(wert)}" placeholder="z. B. Teppich Wohnzimmer" ${aria}>`;
+    default: return `<input type="text" data-feld="${df}" data-id="${id}" value="${esc(wert)}" ${aria}>`;
+  }
+}
 function projektHtml() {
-  const P = S.p, liste = sichtbar(P), ctx = ctxP();
-  const ro = !!P.nurLesen;
+  const P = S.p, ctx = ctxP(), ro = !!P.nurLesen, tab = erfTab(P), liste = tabListe(P, tab);
   const gew = probeVon(P.gewaehlt) || null;
   const fristSatz = `Frist: ${fristMonate()} Monate nach Übergabe des Berichts, bis Monatsende – solange kein Bericht übergeben ist, vorläufig ab Probenahme.${P.info.uebergabe ? ` <b>Bericht übergeben am ${de(P.info.uebergabe)}.</b>` : ' Noch kein Bericht übergeben.'}`;
+  const gPn = gemeinsam(liste, 'probenahme'), gVon = gemeinsam(liste, 'von');
+  const ohnePn = !!gPn && !P.spaltenZeigen && !liste.some(p => !p.storniert && !K.entsorgt(p) && luecken(p).includes('Probenahme'));
+  const ohneVon = !!gVon && !P.spaltenZeigen;
+  const vb = vorbelegung(P), sp = erfSpalten(tab);
+  const gleich = [ohnePn ? `Probenahme <b>${gPn === 'unbekannt' ? 'unbekannt' : de(gPn)}</b>` : '', `Projekt <b>${esc(P.nr)}</b>`, ohneVon ? `Von <b>${esc(gVon)}</b>` : ''].filter(Boolean).join(' · ');
+  const neuSatz = [vb.platz && platzVon(vb.platz) ? `Regalplatz <b>${esc(platzName(vb.platz))}</b>` : '', vb.behaelter ? `Behälter <b>${esc(vb.behaelter)}</b>` : ''].filter(Boolean).join(' · ');
+  const kopfZeile = `<tr><th>#</th>${sp.map(s => `<th>${s[0]}</th>`).join('')}${ohnePn ? '' : '<th>Probenahme</th>'}${ohneVon ? '' : '<th>Von</th>'}<th class="lager">Aufbewahren bis</th><th class="lager">Regalplatz</th></tr>`;
+  const spaltenZahl = sp.length + (ohnePn ? 0 : 1) + (ohneVon ? 0 : 1) + 3;
+  const leer = `<tr><td colspan="${spaltenZahl}" class="leer-erf"><div>Noch keine ${esc(K.ERF_TITEL[tab].replace(/ Proben$/, ''))}${tab === 'sonstige' ? ' Rückstellproben' : ' als Rückstellprobe'}.</div>
+    ${ro ? '' : `<div class="leise">Mit „+ Probe“ eine Probe anlegen, mit „Vorbelegung …“ mehrere auf einmal – oder Schritt für Schritt mit der geführten Eingabe:</div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button type="button" class="sp-knopf sp-knopf-app" data-aktion="gefuehrt">Geführte Eingabe starten</button><button type="button" class="sp-knopf" data-aktion="neu">＋ Probe anlegen</button></div>`}</td></tr>`;
   return `<div id="meldungen" class="meldungen">${projektMeldungenHtml(P)}</div>
+  <div class="erf-kopf"><h1>Welche Rückstellproben hast du genommen?</h1>${stufenHtml(P)}</div>
+  ${kachelnHtml(P, tab, ro)}
   <div class="spalten">
   <section class="haupt karte">
-    <div class="karte-kopf"><div class="tit"><h1 style="font-size:22px">Rückstellproben in diesem Projekt · ${liste.filter(p => !p.storniert).length}</h1>
-      <div class="leise" style="font-size:14px">Reihenfolge wie immer: Gebäude → Etage → Raum (+ „Brandraum“) → Oberfläche → Attribute. Raumkürzel wie im Büro (KiZ, TRH). ${fristSatz}</div></div>
-      ${ro ? '' : `<button type="button" class="sp-knopf" style="border-color:var(--sp-app-dunkel);color:var(--sp-app-dunkel);font-weight:700" data-aktion="lk-oeffnen">Aus Laborproben übernehmen …</button>
-      <button type="button" class="sp-knopf" data-aktion="neu">+ Rückstellprobe</button>`}</div>
+    <div class="karte-kopf"><div class="tit"><h2 class="erf-titel">${K.ERF_TITEL[tab]}<span class="leise"> · Rückstellproben in diesem Projekt: ${sichtbar(P).filter(p => !p.storniert).length}</span></h2>
+      <div class="leise" style="font-size:14px">${ERF_REIHE[tab]}. Raum/Ort von groß nach klein: Gebäude → Etage → Raum (+ „Brandraum“), Raumkürzel wie im Büro (KiZ, TRH). ${fristSatz}</div></div>
+      ${ro ? '' : `<button type="button" class="sp-knopf sp-knopf-app" data-aktion="neu" title="Neue Probe (Strg+Enter) – Probenahme, Von und Regalplatz wie vorbelegt">+ Probe</button>
+      <button type="button" class="sp-knopf" data-aktion="neu5">+ 5</button>
+      <button type="button" class="sp-knopf" data-aktion="vorbelegung">Vorbelegung …</button>`}</div>
+    <div class="gleich-leiste">Für alle Proben gleich: ${gleich}${neuSatz ? ` · <span class="lager-hinweis">neue Proben: ${neuSatz}</span>` : ''}${(gPn || gVon) ? ` <button type="button" class="linkknopf" data-aktion="spalten">${P.spaltenZeigen ? 'Spalten ausblenden' : 'Spalten zeigen'}</button>` : ''}</div>
     ${lueckenHtml()}
-    <div class="tab-wrap" id="tabelle"><table class="liste erf" style="min-width:960px"><thead><tr><th>Nr.</th><th>Was</th><th>Raum/Ort</th><th>Art</th><th>Probenahme</th><th>Von</th><th>Aufbewahren bis</th><th>Regalplatz</th></tr></thead>
-    <tbody>${liste.map(p => zeileHtml(p, ctx, ro)).join('') || `<tr><td colspan="8" class="leise" style="padding:18px">Noch keine Rückstellproben. „+ Rückstellprobe“ oder „Aus Laborproben übernehmen …“.</td></tr>`}</tbody></table></div>
-    <datalist id="dlOrte">${[...new Set([...P.info.lk.map(x => x.ort), ...liste.map(p => p.ort)].filter(Boolean))].map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    <div class="tab-wrap" id="tabelle"><table class="liste erf erf-${tab}"><thead>${kopfZeile}</thead>
+    <tbody>${liste.map(p => zeileHtml(p, ctx, ro, { sp, ohnePn, ohneVon })).join('') || leer}</tbody></table></div>
+    <p class="leise" style="font-size:13px;margin:8px 18px 0">Klick auf eine Zeile zeigt die Probe unten als Karte (Kopieren, Behälter, Notiz, „Asbest / schadstoffhaltig (Verdacht)“, Verlängern, Sperren, Ans Labor geben, Verlauf). Strg+Shift+E = Geführte Eingabe · Strg+Enter = neue Probe.</p>
+    <datalist id="dlOrte">${[...new Set([...P.info.lk.map(x => x.ort), ...sichtbar(P).map(p => p.ort)].filter(Boolean))].map(o => `<option value="${esc(o)}">`).join('')}</datalist>
     <datalist id="dlKuerzel">${personen().map(x => `<option value="${esc(x.kuerzel)}">`).join('')}</datalist>
-    ${gew ? detailHtml(gew, ctx, ro) : ''}
+    <datalist id="dlBauteil">${K.ASBEST_BAUTEIL.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    <datalist id="dlBindung">${K.ASBEST_BINDUNG.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    <datalist id="dlZustand">${K.ASBEST_ZUSTAND.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    <datalist id="dlWas">${K.WAS_VORSCHLAEGE.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+    ${gew && K.erfArt(gew) === tab ? detailHtml(gew, ctx, ro) : ''}
   </section>
   ${P.lkOffen ? lkHtml() : ''}
   </div>`;
@@ -4367,22 +4570,31 @@ function fristZelle(p, ctx, ro) {
     ${z.sperre ? `<div><span class="marke-k m-lila">nicht entsorgen</span></div>` : ''}${asbestP(p) ? `<div><span class="marke-k m-asb">Asbest nachgewiesen</span></div>` : p.verdacht ? `<div><span class="marke-k m-asb">Verdacht</span></div>` : ''}
     ${ro || p.storniert || z.entsorgt ? '' : `<div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="frist-aendern" data-id="${esc(p.id)}">ändern …</button></div>${K.ansLaborGrund(p, z) ? '' : `<div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="ans-labor" data-id="${esc(p.id)}">Ans Labor geben …</button></div>`}`}`;
 }
-function zeileHtml(p, ctx, ro) {
+function zeileHtml(p, ctx, ro, o) {
+  o = o || { sp: erfSpalten(K.erfArt(p)) };
   const lk = !!p.quelle || textFest(p), aus = ro || p.storniert || !!K.entsorgt(p), l = luecken(p), gelb = k => !aus && l.includes(k) ? ' luecke' : '';
   const cls = (p.storniert ? 'storno' : K.entsorgt(p) ? 'grau' : '') + (S.p.gewaehlt === p.id ? ' gewaehlt' : '') + (S.p.markiert === p.id && performance.now() < S.p.markiertBis ? ' blitz' : '');
-  const ein = (feld, wert, extra) => `<input type="text" data-feld="${feld}" data-id="${esc(p.id)}" value="${esc(wert)}" ${extra || ''} class="${gelb(feldName[feld])}${extra && extra.includes('kurz') ? ' kurz' : ''}" aria-label="${feldName[feld]}, R${p.nr}">`;
   const lkInfo = p.quelle ? `<div class="quelle">Rest von ${esc(p.quelle.titel || 'Probe ' + p.quelle.nr)} · aus LabelKit${lkVon(p) && lkVon(p).storniert ? ' · <b style="color:#8c2d22">in LabelKit storniert</b>' : ''}</div>` : '';
-  const ro2 = (v, k) => `<div class="ro${gelb(k)}">${esc(v || '–')}</div>`;
+  const festHinweis = p.quelle ? '<div class="klein">in LabelKit ändern</div>' : lk ? '<div class="klein">fest, solange die Übergabe ans Labor offen ist</div>' : '';
+  const art = K.erfArt(p), ohneEinzel = art !== 'sonstige' && !p.erfassung;   // übernommen vor 0.4.0: nur die Texte
+  let zellen;
+  if (ohneEinzel) {
+    const ortI = o.sp.findIndex(s => s[1] === 'ort'), rest = o.sp.length - 1;
+    const ortZ = `<td>${erfFeldHtml(p, 'ort', lk || aus, gelb('Raum/Ort'))}${ortI === 0 ? lkInfo + festHinweis : ''}</td>`;
+    const txt = `<td colspan="${rest}"><div class="fett">${esc(p.was || '–')}</div>${p.attribute ? `<div class="ro">${esc(p.attribute)}</div>` : ''}${ortI === 0 ? '' : lkInfo + festHinweis}</td>`;
+    zellen = ortI === 0 ? ortZ + txt : txt + ortZ;
+  } else zellen = o.sp.map((s, i) => {
+    const k = s[1], g = k === 'ort' ? gelb('Raum/Ort') : k === 'was' ? gelb('Was') : '';
+    const fest = aus || (lk && k !== 'art');
+    return `<td>${erfFeldHtml(p, k, fest, g)}${i === 0 ? lkInfo + (fest && !aus ? festHinweis : '') : ''}</td>`;
+  }).join('');
+  const pn = o.ohnePn ? '' : `<td>${lk || aus ? `<div class="ro${gelb('Probenahme')}">${esc(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme) || '–')}</div>` : `<input type="text" data-feld="probenahme" data-id="${esc(p.id)}" value="${esc(p.probenahmeUnbekannt ? '' : de(p.probenahme))}" placeholder="TT.MM.JJJJ" style="width:110px" class="${gelb('Probenahme')}"${p.probenahmeUnbekannt ? ' disabled' : ''} aria-label="Probenahme, R${p.nr}"><label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`}</td>`;
+  const von = o.ohneVon ? '' : `<td>${aus ? esc(p.von) : `<input type="text" data-feld="von" data-id="${esc(p.id)}" value="${esc(p.von)}" list="dlKuerzel" class="kuerzel" aria-label="Genommen von, R${p.nr}">`}</td>`;
+  const platz = aus ? `<div class="fett">${esc(platzName(p.platz))}</div>` : p.nrFest ? `<div class="fett${gelb('Regalplatz')}">${esc(platzName(p.platz) || '–')}</div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="platz-aendern" data-id="${esc(p.id)}">Platz ändern …</button>`
+    : `<select data-feld="platz" data-id="${esc(p.id)}" class="${gelb('Regalplatz')}" aria-label="Regalplatz, R${p.nr}">${platzOptionen(p.platz, true)}</select>`;
   return `<tr data-probe="${esc(p.id)}" class="${cls}" data-aktion="waehlen" data-id="${esc(p.id)}">
-    <td><div class="nr" style="font-size:16px">R${p.nr}</div>${nrStatus(p)}</td>
-    <td>${lk || aus ? `<div class="fett">${esc(p.was || '–')}</div>` : ein('was', p.was, 'placeholder="z. B. Brandschutt"')}${lkInfo}</td>
-    <td>${lk || aus ? ro2(p.ort, 'Raum/Ort') + (p.quelle ? '<div class="klein">in LabelKit ändern</div>' : lk ? '<div class="klein">fest, solange die Übergabe ans Labor offen ist</div>' : '') : ein('ort', p.ort, 'list="dlOrte" placeholder="z. B. Haus A, KG Flur, Boden"')}</td>
-    <td>${aus ? esc(p.art) : `<select data-feld="art" data-id="${esc(p.id)}" aria-label="Art, R${p.nr}">${K.ARTEN.map(a => `<option${a === p.art ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select>`}</td>
-    <td>${lk || aus ? ro2(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme), 'Probenahme') : ein('probenahme', p.probenahmeUnbekannt ? '' : de(p.probenahme), 'placeholder="TT.MM.JJJJ" style="width:110px"' + (p.probenahmeUnbekannt ? ' disabled' : '')) + `<label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`}</td>
-    <td>${aus ? esc(p.von) : `<input type="text" data-feld="von" data-id="${esc(p.id)}" value="${esc(p.von)}" list="dlKuerzel" class="kuerzel" aria-label="Genommen von, R${p.nr}">`}</td>
-    <td>${fristZelle(p, ctx, ro)}</td>
-    <td>${aus ? `<div class="fett">${esc(platzName(p.platz))}</div>` : p.nrFest ? `<div class="fett${gelb('Regalplatz')}">${esc(platzName(p.platz) || '–')}</div><button type="button" class="linkknopf" style="font-size:12px" data-aktion="platz-aendern" data-id="${esc(p.id)}">Platz ändern …</button>`
-      : `<select data-feld="platz" data-id="${esc(p.id)}" class="${gelb('Regalplatz')}" aria-label="Regalplatz, R${p.nr}">${platzOptionen(p.platz, true)}</select>`}</td></tr>`;
+    <td><div class="nr" style="font-size:16px">R${p.nr}</div>${nrStatus(p)}</td>${zellen}${pn}${von}
+    <td class="lager frist-zelle">${fristZelle(p, ctx, ro)}</td><td class="lager">${platz}</td></tr>`;
 }
 const feldName = { was: 'Was', ort: 'Raum/Ort', probenahme: 'Probenahme', von: 'Genommen von', attribute: 'Oberfläche / Attribute', notiz: 'Notiz', behaelter: 'Behälter' };
 /** Was auf dem Etikett steht (für „Etikett neu drucken“) */
@@ -4407,7 +4619,7 @@ function detailHtml(p, ctx, ro) {
     ${K.blankoCodes(p).length && !p.nrFest && !p.storniert && !K.entsorgt(p) ? '<div class="leise" style="font-size:13px">Die Probe trägt ein Blanko-Etikett – ein Scan findet sie darüber. Ein LagerKit-Etikett zum Überkleben ist freiwillig.</div>' : ''}
     ${neuDruckenNoetig(p) ? `<div class="meldung warn"><span>Seit dem Druck hat sich etwas geändert, das auf dem Etikett steht.</span><button type="button" class="sp-knopf" data-aktion="drucken-eine" data-id="${esc(p.id)}">Etikett neu drucken</button></div>` : ''}
     <div class="felder">
-      ${f('attribute', 'Oberfläche / Attribute' + (p.quelle ? ' (aus LabelKit)' : lk ? ' (fest – Übergabe offen)' : ''), '240px')}
+      ${K.erfTexte(p.erfassung) ? `<div class="f"><span class="leise" style="font-size:13px">${esc(K.ERF_TITEL[K.erfArt(p)])}</span><span><b>${esc(p.was)}</b>${p.attribute ? ' · ' + esc(p.attribute) : ''}</span></div>` : f('attribute', 'Oberfläche / Attribute' + (p.quelle ? ' (aus LabelKit)' : lk ? ' (fest – Übergabe offen)' : ''), '240px')}
       <label class="f">Behälter<select data-feld="behaelter" data-id="${esc(p.id)}"${aus ? ' disabled' : ''}><option value="">–</option>${K.BEHAELTER.map(x => `<option${x === p.behaelter ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="f" style="flex:1 1 260px">Notiz / warum aufbewahrt<input type="text" data-feld="notiz" data-id="${esc(p.id)}" value="${esc(p.notiz)}"${aus ? ' disabled' : ''}></label>
       <label class="haken"><input type="checkbox" data-feld="verdacht" data-id="${esc(p.id)}"${p.verdacht ? ' checked' : ''}${aus ? ' disabled' : ''}> Asbest / schadstoffhaltig (Verdacht)</label>
@@ -4416,6 +4628,7 @@ function detailHtml(p, ctx, ro) {
     ${ro ? '' : `<div class="aktionen">${p.storniert ? '' : z.entsorgt ? `<button type="button" class="linkknopf" data-aktion="entsorgt-zurueck" data-id="${esc(p.id)}">Doch nicht entsorgt …</button>` : `
       <button type="button" class="sp-knopf" data-aktion="drucken-eine" data-id="${esc(p.id)}"${luecken(p).length ? ' disabled title="Pflichtangaben fehlen"' : ''}>${p.nrFest ? 'Etikett neu drucken' : 'Etikett drucken'}</button>
       ${labGrund ? '' : `<button type="button" class="sp-knopf sp-knopf-app" data-aktion="ans-labor" data-id="${esc(p.id)}">Ans Labor geben …</button>`}
+      <button type="button" class="sp-knopf" data-aktion="kopieren" data-id="${esc(p.id)}" title="Neue Probe mit denselben Angaben (wie „kopieren“ in LabelKit)">Kopieren</button>
       <button type="button" class="sp-knopf" data-aktion="verlaengern" data-id="${esc(p.id)}">Verlängern …</button>
       ${z.sperre ? `<button type="button" class="sp-knopf" data-aktion="sperre-auf" data-id="${esc(p.id)}">Sperre aufheben …</button>` : `<button type="button" class="sp-knopf" data-aktion="sperren" data-id="${esc(p.id)}">Nicht entsorgen (sperren) …</button>`}
       ${p.nrFest ? `<button type="button" class="sp-knopf" data-aktion="platz-aendern" data-id="${esc(p.id)}">Platz ändern …</button>` : ''}
@@ -4451,42 +4664,48 @@ function projektHauptHtml() {
   const neu = druckbar(P).filter(p => !p.nrFest || neuDruckenNoetig(p));
   return `<button type="button" class="sp-haupt" data-aktion="drucken"${druckbar(P).length ? '' : ' disabled'}>Etikett${neu.length === 1 ? '' : 'en'} drucken${neu.length ? ' (' + neu.map(p => 'R' + p.nr).join(', ') + ')' : ''} →</button>`;
 }
-/* Eingaben im Erfassen */
+/* Eingaben im Erfassen (Zeile, Karte und Geführte Eingabe teilen die Felder: data-feld + data-id) */
+const ERF_TEXT = ['erf-bauteil', 'erf-bindung', 'erf-zustand', 'erf-beschreibung', 'erf-cm2'];
 document.addEventListener('input', e => {
   const t = e.target; if (S.ansicht !== 'projekt' || !t.dataset || !t.dataset.feld) return;
   const p = probeVon(t.dataset.id); if (!p || S.p.nurLesen) return;
   const k = t.dataset.feld;
-  if (TEXT_FEST.includes(k) && textFest(p)) return;
+  if ((TEXT_FEST.includes(k) || k.startsWith('erf-')) && (textFest(p) || p.quelle)) return;
   if (k === 'was' || k === 'ort' || k === 'von' || k === 'attribute' || k === 'notiz') { p[k] = K.text(t.value, 300); geaendert(p); }
+  if (ERF_TEXT.includes(k)) { if (K.erfSetzen(p, k.slice(4), t.value)) geaendert(p); }
   if (k === 'probenahme') { const d = K.ausDe(t.value); if (d || !t.value.trim()) { p.probenahme = d; geaendert(p); } }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (S.ansicht !== 'projekt' || !t.dataset || !t.dataset.feld) return;
   const p = probeVon(t.dataset.id); if (!p || S.p.nurLesen) return;
   const k = t.dataset.feld;
-  if (TEXT_FEST.includes(k) && textFest(p)) { toast('Fest, solange die Übergabe ans Labor offen ist – erst zurücknehmen.', 'schlecht'); neuZeichnen(); return; }
+  if ((TEXT_FEST.includes(k) || k.startsWith('erf-')) && (textFest(p) || p.quelle)) { toast(p.quelle ? 'Kommt aus LabelKit – bitte dort ändern.' : 'Fest, solange die Übergabe ans Labor offen ist – erst zurücknehmen.', 'schlecht'); neuZeichnen(); gfZeichnen(); return; }
   if (k === 'art' || k === 'behaelter') p[k] = t.value;
+  else if (k.startsWith('erf-')) K.erfSetzen(p, k.slice(4), t.value);
   else if (k === 'platz') { p.platz = t.value; if (t.value) lokal.set('lagerkit-letzter-platz', t.value); }
   else if (k === 'verdacht') p.verdacht = t.checked;
   else if (k === 'unbekannt') { p.probenahmeUnbekannt = t.checked; if (t.checked) p.probenahme = ''; }
   else if (k === 'probenahme') { const d = K.ausDe(t.value); if (t.value.trim() && !d) { toast('Probenahme bitte als TT.MM.JJJJ.', 'schlecht'); return; } p.probenahme = d; }
   geaendert(p);
+  if (t.closest('#dlg')) { zeileFrisch(p); if (t.type !== 'text') neuZeichnen(); gfStand(); return; }   // Geführte Eingabe: Dialog bleibt, die Tabelle zieht nach
   if (t.type === 'text') { zeileFrisch(p); return; }   // Textfeld: nur Status nachziehen – ein Neuzeichnen nähme dem nächsten Feld den Fokus
   S.p.gewaehlt = p.id;
   neuZeichnen();
 });
 /** Gelbe Pflichtfelder, Frist, Hinweiszeile und Fußleiste einer Zeile nachziehen, ohne die Eingabefelder zu ersetzen */
 function zeileFrisch(p) {
-  const tr = document.querySelector(`tr[data-probe="${CSS.escape(p.id)}"]`); if (!tr) return;
+  const tr = document.querySelector(`tr[data-probe="${CSS.escape(p.id)}"]`);
   const l = luecken(p), map = { was: 'Was', ort: 'Raum/Ort', probenahme: 'Probenahme', platz: 'Regalplatz' };
-  tr.querySelectorAll('[data-feld]').forEach(el => { const k = map[el.dataset.feld]; if (k) el.classList.toggle('luecke', l.includes(k)); });
-  const zellen = tr.children; if (zellen[6]) zellen[6].innerHTML = fristZelle(p, ctxP(), !!S.p.nurLesen);
+  if (tr) {
+    tr.querySelectorAll('[data-feld]').forEach(el => { const k = map[el.dataset.feld]; if (k) el.classList.toggle('luecke', l.includes(k)); });
+    const fz = tr.querySelector('.frist-zelle'); if (fz) fz.innerHTML = fristZelle(p, ctxP(), !!S.p.nurLesen);
+  }
   const b = $('luecken'); if (b) b.outerHTML = lueckenHtml(); else { const k = document.querySelector('.haupt .karte-kopf'); if (k) k.insertAdjacentHTML('afterend', lueckenHtml()); }
   fussZeichnen();
 }
 function lueckenHtml() {
   const gaps = sichtbar(S.p).filter(p => !p.storniert && !K.entsorgt(p)).map(p => ({ p, l: luecken(p) })).filter(x => x.l.length);
-  return gaps.length ? `<div class="meldung gelb" id="luecken" style="border-radius:0;border-width:0 0 1px">${gaps.map(x => `<span style="flex:1 1 100%">R${x.p.nr}: ${x.l.map(l => '„' + l + '“').join(', ')} fehlt noch – ohne diese Angabe gibt es kein Etikett.</span>`).join('')}</div>` : '<div id="luecken" hidden></div>';
+  return gaps.length ? `<div class="meldung gelb" id="luecken" style="border-radius:0;border-width:0 0 1px">${gaps.map(x => `<span style="flex:1 1 100%">R${x.p.nr}${K.erfArt(x.p) !== S.p.tab ? ' (' + K.ERF_TITEL[K.erfArt(x.p)] + ')' : ''}: ${x.l.map(l => '„' + l + '“').join(', ')} fehlt noch – ohne diese Angabe gibt es kein Etikett.</span>`).join('')}</div>` : '<div id="luecken" hidden></div>';
 }
 async function projektAktion(a, d, b) {
   const P = S.p; if (!P) return;
@@ -4494,7 +4713,21 @@ async function projektAktion(a, d, b) {
   if (P.nurLesen && a !== 'lk-zu') return;
   const p = d.id ? probeVon(d.id) : null;
   switch (a) {
-    case 'neu': { if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; } const n = neueProbe(P); P.gewaehlt = n.id; neuZeichnen(); const i = document.querySelector(`input[data-feld="was"][data-id="${CSS.escape(n.id)}"]`); if (i) i.focus(); return; }
+    case 'neu': { if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; } const n = neueProbe(P); P.gewaehlt = n.id; neuZeichnen(); const i = document.querySelector(`tr[data-probe="${CSS.escape(n.id)}"] input[data-feld], tr[data-probe="${CSS.escape(n.id)}"] select[data-feld]`); if (i) i.focus(); return; }
+    case 'neu5': { if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; } let n; for (let i = 0; i < 5; i++) n = neueProbe(P); P.gewaehlt = n.id; neuZeichnen(); return; }
+    case 'erf-tab': P.tab = d.art; P.tabFuer = P.blitz || P.gewaehlt; P.spaltenZeigen = false; neuZeichnen(); return;
+    case 'spalten': P.spaltenZeigen = !P.spaltenZeigen; neuZeichnen(); return;
+    case 'vorbelegung': return vorbelegungDialog();
+    case 'gefuehrt': return gefuehrtStart();
+    case 'gf-zurueck': if (S.gf) gfWeiter(-1); return;
+    case 'kopieren': {
+      if (!p) return;
+      const kopie = { was: p.was, ort: p.ort, attribute: p.attribute, art: p.art, behaelter: p.behaelter, probenahme: p.probenahme, probenahmeUnbekannt: !!p.probenahmeUnbekannt,
+        von: p.von, platz: platzVon(p.platz) && !platzVon(p.platz).nichtMehr ? p.platz : vorbelegung(P).platz, notiz: p.notiz, verdacht: !!p.verdacht };
+      if (p.erfassung) kopie.erfassung = JSON.parse(JSON.stringify(p.erfassung));   // ohne Einzelfelder (übernommen vor 0.4.0): Kopie unter „Sonstige“ mit den Texten
+      const n = neueProbe(P, kopie, p.erfassung ? K.erfArt(p) : 'sonstige');
+      P.gewaehlt = n.id; neuZeichnen(); toast('R' + n.nr + ' angelegt – Kopie von R' + p.nr + '.', 'gut'); return;
+    }
     case 'lk-oeffnen': P.lkOffen = true; neuZeichnen(); return;
     case 'lk-zu': P.lkOffen = false; neuZeichnen(); return;
     case 'lk-uebernehmen': {
@@ -4503,9 +4736,11 @@ async function projektAktion(a, d, b) {
       let letzte;
       for (const k of keys) {
         const x = P.info.lk.find(y => K.quelleKey(y) === k); if (!x) continue;
-        letzte = neueProbe(P, { was: x.was, ort: x.ort, attribute: x.attribute, probenahme: x.probenahme, art: x.artLager, quelle: { app: 'LabelKit', liste: x.liste, id: x.id, nr: x.nr, label: x.label, titel: x.titel, art: x.art } });
+        const erf = K.erfAusLabelKit(x);   // 0.4.0: Einzelfelder nur zum Anzeigen in der Kachel – die Texte kommen weiter aus LabelKit
+        letzte = neueProbe(P, Object.assign({ was: x.was, ort: x.ort, attribute: x.attribute, probenahme: x.probenahme, art: x.artLager, quelle: { app: 'LabelKit', liste: x.liste, id: x.id, nr: x.nr, label: x.label, titel: x.titel, art: x.art } }, erf ? { erfassung: erf } : {}));
+        if (erf) Object.assign(letzte, { was: x.was, attribute: x.attribute, art: x.artLager });
       }
-      P.lkOffen = false; if (letzte) P.gewaehlt = letzte.id;
+      P.lkOffen = false; if (letzte) { P.gewaehlt = letzte.id; P.tab = K.erfArt(letzte); }
       toast(keys.length + ' Laborprobe' + (keys.length === 1 ? '' : 'n') + ' übernommen – bitte den Regalplatz prüfen.', 'gut');
       neuZeichnen(); return;
     }
@@ -4522,7 +4757,7 @@ async function projektAktion(a, d, b) {
     }
     case 'drucken': return druckDialog(druckbar(P).map(x => ({ p: x })));
     case 'drucken-eine': if (p) return druckDialog([{ p }], true); return;
-    case 'luecke': { const x = sichtbar(P).find(q => !q.storniert && !K.entsorgt(q) && luecken(q).length); if (x) { P.gewaehlt = x.id; neuZeichnen(); const el = document.querySelector(`tr[data-probe="${CSS.escape(x.id)}"] .luecke`); if (el) { el.focus && el.focus(); el.scrollIntoView({ block: 'center' }); } } return; }
+    case 'luecke': { const x = sichtbar(P).find(q => !q.storniert && !K.entsorgt(q) && luecken(q).length); if (x) { P.gewaehlt = x.id; P.tab = K.erfArt(x); neuZeichnen(); const el = document.querySelector(`tr[data-probe="${CSS.escape(x.id)}"] .luecke`); if (el) { el.focus && el.focus(); el.scrollIntoView({ block: 'center' }); } } return; }
     case 'speichern': P.speichernFehler = ''; projektSpeichern(); return;
     case 'ans-labor': return ansLaborDialog(p);
     case 'labor-zurueck': return zuruecknehmenDialog(d.id, d.u);
@@ -4533,6 +4768,128 @@ async function projektAktion(a, d, b) {
     case 'labor-entsorgt': return stornoFrageDialog(d.id, d.u, false);
   }
 }
+/* ---------- 0.4.0: Vorbelegung … und Geführte Eingabe (wie LabelKit, mit Block „Lager“) ---------- */
+function vorbelegungDialog() {
+  const P = S.p, tab = erfTab(P), vb = vorbelegung(P), e = vb.erf[tab] || {};
+  const artFeld = tab === 'pak' || tab === 'chlorid' ? `<label class="f">cm²<input type="text" inputmode="numeric" name="cm2" value="${esc(e.cm2 || '600')}" style="width:90px"></label>`
+    : tab === 'asbest' ? `<label class="f">Matrix<select name="matrix">${asbestMatrixOptionen(e.matrix || '')}</select></label>`
+    : tab === 'sonstige' ? `<label class="f">Art<select name="artS">${K.ARTEN.map(a => `<option${a === ((P.vb && P.vb.art) || 'Sonstige') ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></label>` : '';
+  dlgOeffnen('Vorbelegung – ' + esc(K.ERF_TITEL[tab]), `<p class="leise" style="margin-top:0">Mehrere Proben auf einmal anlegen oder leere Angaben der vorhandenen ergänzen. Gilt auch für „+ Probe“ und die Geführte Eingabe, solange das Projekt offen ist.</p>
+    <div class="felder" style="display:flex;flex-wrap:wrap;gap:10px 14px">
+      <label class="f">Anzahl neuer Proben<input type="number" name="anzahl" value="5" min="0" max="96" style="width:90px"></label>
+      <label class="f">Probenahme<input type="text" name="probenahme" value="${esc(de(vb.probenahme))}" placeholder="TT.MM.JJJJ" style="width:130px"></label>
+      <label class="f">Von<input type="text" name="von" value="${esc(vb.von)}" list="dlKuerzel" style="width:90px"></label>
+      ${artFeld}
+    </div>
+    <div class="lager-block"><div class="lager-titel">Lager</div><div style="display:flex;flex-wrap:wrap;gap:10px 14px">
+      <label class="f">Regalplatz<select name="platz">${platzOptionen(vb.platz, true)}</select></label>
+      <label class="f">Behälter<select name="behaelter"><option value="">–</option>${K.BEHAELTER.map(x => `<option${x === vb.behaelter ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
+    <label class="haken"><input type="checkbox" name="ergaenzen"> Leere Angaben der vorhandenen ${esc(K.ERF_TITEL[tab])} ergänzen (nur Proben ohne feste Nummer; Vorhandenes bleibt)</label>`,
+  { ok: 'Übernehmen', pruefen: fd => {
+    const n = Math.max(0, Math.min(96, parseInt(fd.get('anzahl'), 10) || 0)), pnT = String(fd.get('probenahme') || '').trim(), pn = K.ausDe(pnT);
+    if (pnT && !pn) return 'Probenahme bitte als TT.MM.JJJJ.';
+    if (n && !plaetze().length) return 'Erst Regalplätze anlegen (Mehr … › Regalplätze).';
+    const erf = Object.assign({}, (P.vb && P.vb.erf) || {});
+    if (tab === 'pak' || tab === 'chlorid') erf[tab] = { cm2: K.text(String(fd.get('cm2') || ''), 10).trim() };
+    if (tab === 'asbest') erf[tab] = { matrix: String(fd.get('matrix') || '') };
+    P.vb = Object.assign({}, P.vb || {}, { probenahme: pn || '', von: K.text(String(fd.get('von') || ''), 20).trim(), platz: String(fd.get('platz') || ''), behaelter: String(fd.get('behaelter') || ''), erf },
+      tab === 'sonstige' ? { art: String(fd.get('artS') || 'Sonstige') } : {});
+    if (P.vb.platz) lokal.set('lagerkit-letzter-platz', P.vb.platz);
+    let ergaenzt = 0;
+    if (fd.get('ergaenzen')) for (const p of tabListe(P, tab)) {
+      if (p.nrFest || p.storniert || K.entsorgt(p) || p.quelle || textFest(p)) continue;
+      const vor = JSON.stringify(p), v = vorbelegung(P);
+      if (!p.platz && v.platz) p.platz = v.platz;
+      if (!p.behaelter && v.behaelter) p.behaelter = v.behaelter;
+      if (!p.von && v.von) p.von = v.von;
+      if (!p.probenahme && !p.probenahmeUnbekannt && v.probenahme) p.probenahme = v.probenahme;
+      if (p.erfassung && erf[tab]) for (const [k, w] of Object.entries(erf[tab])) if (w && !p.erfassung[k]) K.erfSetzen(p, k, w);
+      if (JSON.stringify(p) !== vor) { geaendert(p); ergaenzt++; }
+    }
+    let letzte; for (let i = 0; i < n; i++) letzte = neueProbe(P, null, tab);
+    if (letzte) P.gewaehlt = letzte.id;
+    neuZeichnen();
+    toast([n ? n + ' Probe' + (n === 1 ? '' : 'n') + ' angelegt' : 'Vorbelegung gemerkt', ergaenzt ? ergaenzt + ' ergänzt' : ''].filter(Boolean).join(' · ') + '.', 'gut');
+  } });
+}
+function gefuehrtStart() {
+  const P = S.p; if (!P || P.nurLesen) return;
+  if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; }
+  const tab = erfTab(P), liste = gfListe();
+  let id = liste.some(p => p.id === P.gewaehlt) ? P.gewaehlt : (liste.find(p => luecken(p).length) || liste[0] || {}).id;
+  const neu = [];
+  if (!id) { const n = neueProbe(P, null, tab); id = n.id; neu.push(n.id); }
+  S.gf = { tab, id, neu };
+  P.gewaehlt = id; neuZeichnen(); gfZeichnen();
+}
+const gfListe = () => tabListe(S.p, S.gf ? S.gf.tab : erfTab(S.p)).filter(p => !p.storniert && !K.entsorgt(p));
+function gfInhalt(p) {
+  const P = S.p, liste = gfListe(), i = liste.findIndex(x => x.id === p.id), l = luecken(p), lk = !!p.quelle || textFest(p);
+  const gelb = k => l.includes(k) ? ' luecke' : '';
+  const sp = erfSpalten(S.gf.tab), lab = (t, html, breit) => `<label class="f${breit ? ' breit' : ''}">${t}${html}</label>`;
+  const felder = (p.erfassung || S.gf.tab === 'sonstige') ? sp.map(s => lab(s[0] + (s[1] === 'ort' ? ' (groß → klein)' : ''), erfFeldHtml(p, s[1], lk && s[1] !== 'art', s[1] === 'ort' ? gelb('Raum/Ort') : s[1] === 'was' ? gelb('Was') : ''), s[1] === 'ort' || s[1] === 'was' || s[1] === 'bauteil')).join('')
+    : lab('Was', `<div class="ro">${esc(p.was)}${p.attribute ? ' · ' + esc(p.attribute) : ''}</div>`, true) + lab('Raum / Ort', erfFeldHtml(p, 'ort', lk, gelb('Raum/Ort')), true);
+  const f = K.frist(p, ctxPr(p));
+  return `<div class="gf-kopf"><span class="mono gf-nr">R${p.nr}</span><span class="leise">${i + 1} / ${liste.length}${S.gf.neu.includes(p.id) ? ' · neu' : ''} · Enter = weiter · Esc = beenden</span></div>
+    ${p.quelle ? `<p class="leise" style="margin:4px 0">Rest von ${esc(p.quelle.titel || '')} – Texte kommen aus LabelKit und werden dort geändert.</p>` : ''}
+    <div class="gf-felder">
+      ${lab('Probenahme', lk ? `<div class="ro">${esc(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme))}</div>` : `<input type="text" data-feld="probenahme" data-id="${esc(p.id)}" value="${esc(p.probenahmeUnbekannt ? '' : de(p.probenahme))}" placeholder="TT.MM.JJJJ" class="${gelb('Probenahme')}"${p.probenahmeUnbekannt ? ' disabled' : ''}><label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`)}
+      ${lab('Von', `<input type="text" data-feld="von" data-id="${esc(p.id)}" value="${esc(p.von)}" list="dlKuerzel">`)}
+      ${felder}
+    </div>
+    <div class="lager-block"><div class="lager-titel">Lager</div><div class="gf-felder">
+      ${lab('Regalplatz', p.nrFest ? `<div class="ro">${esc(platzName(p.platz) || '–')}</div>` : `<select data-feld="platz" data-id="${esc(p.id)}" class="${gelb('Regalplatz')}">${platzOptionen(p.platz, true)}</select>`)}
+      ${lab('Behälter', `<select data-feld="behaelter" data-id="${esc(p.id)}"><option value="">–</option>${K.BEHAELTER.map(x => `<option${x === p.behaelter ? ' selected' : ''}>${x}</option>`).join('')}</select>`)}
+      ${lab('Aufbewahren bis', `<div class="ro" id="gfFrist">${f.bis ? 'mind. ' + de(f.bis) : '–'} <span class="leise">· ${esc(K.fristText(f))}</span></div>`, true)}
+      ${lab('Notiz / warum aufbewahrt', `<input type="text" data-feld="notiz" data-id="${esc(p.id)}" value="${esc(p.notiz)}">`, true)}
+      <label class="haken breit"><input type="checkbox" data-feld="verdacht" data-id="${esc(p.id)}"${p.verdacht ? ' checked' : ''}> Asbest / schadstoffhaltig (Verdacht)</label>
+    </div></div>
+`;
+}
+function gfZeichnen() {
+  if (!S.gf || !S.p) return;
+  const p = probeVon(S.gf.id); if (!p) { gfEnde(); return; }
+  const liste = gfListe(), letzte = liste.length && liste[liste.length - 1].id === p.id;
+  dlgOeffnen('Geführte Eingabe · ' + esc(K.ERF_TITEL[S.gf.tab]), gfInhalt(p), { ok: letzte ? 'Weiter → neue Probe' : 'Weiter →', abbrechen: 'Beenden', pruefen: () => { gfWeiter(1); return false; } });
+  $('dlg').classList.add('gf');
+  const i = liste.findIndex(x => x.id === p.id), kn = $('dlgInhalt').querySelector('.knoepfe');   // „← Zurück“ links neben „Beenden“ / „Weiter →“
+  if (kn) kn.insertAdjacentHTML('afterbegin', `<button type="button" class="sp-knopf" data-aktion="gf-zurueck" style="margin-right:auto"${i <= 0 ? ' disabled' : ''}>← Zurück</button>`);
+  const erstes = $('dlgInhalt').querySelector('input:not([type=checkbox]):not([disabled]),select'); if (erstes) erstes.focus();
+}
+/** Frist und Gelb im Dialog nachziehen, ohne die Felder zu ersetzen */
+function gfStand() {
+  if (!S.gf) return; const p = probeVon(S.gf.id); if (!p) return;
+  const f = K.frist(p, ctxPr(p)), el = $('gfFrist'); if (el) el.innerHTML = `${f.bis ? 'mind. ' + de(f.bis) : '–'} <span class="leise">· ${esc(K.fristText(f))}</span>`;
+  const l = luecken(p), map = { was: 'Was', ort: 'Raum/Ort', probenahme: 'Probenahme', platz: 'Regalplatz' };
+  $('dlgInhalt').querySelectorAll('[data-feld]').forEach(x => { const k = map[x.dataset.feld]; if (k) x.classList.toggle('luecke', l.includes(k)); });
+}
+function gfWeiter(schritt) {
+  const P = S.p, liste = gfListe(), i = liste.findIndex(x => x.id === S.gf.id);
+  if (schritt < 0) { if (i > 0) S.gf.id = liste[i - 1].id; }
+  else if (i >= 0 && i < liste.length - 1) S.gf.id = liste[i + 1].id;
+  else { const n = neueProbe(P, null, S.gf.tab); S.gf.neu.push(n.id); S.gf.id = n.id; }
+  P.gewaehlt = S.gf.id; neuZeichnen(); gfZeichnen();
+}
+/** Beenden: eine von der Geführten Eingabe angelegte, ganz leere Probe wieder weg (wie eine leere Zeile löschen) */
+function gfEnde() {
+  const g = S.gf; S.gf = null; $('dlg').classList.remove('gf');
+  if (!g || !S.p) return;
+  const am = jetzt();
+  for (const id of g.neu) { const p = probeVon(id); if (p && K.ganzLeer(p)) K.loeschen(S.p.proben, id, S.wer, '', am); }
+  S.p.proben.filter(x => x.geaendert === am).forEach(x => geaendert(x));
+  if (!probeVon(S.p.gewaehlt)) S.p.gewaehlt = '';
+  neuZeichnen();
+}
+$('dlg').addEventListener('close', () => { if (S.gf) gfEnde(); });
+document.addEventListener('keydown', e => {
+  if (S.ansicht !== 'projekt' || !S.p || S.p.nurLesen) return;
+  // Geführte Eingabe: Enter = weiter (sonst nähme das Formular den ersten Knopf „Beenden“)
+  if (S.gf && e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && e.target.closest && e.target.closest('#dlg') && e.target.matches('input:not([type=checkbox]),select')) {
+    e.preventDefault(); if (e.target.dispatchEvent) e.target.dispatchEvent(new Event('change', { bubbles: true })); gfWeiter(1); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'E' || e.key === 'e')) { e.preventDefault(); if (!$('dlg').open) gefuehrtStart(); return; }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Enter' && !$('dlg').open) { e.preventDefault(); projektAktion('neu', {}, document.body); }
+});
 /* ---------- Proben ändern – auch außerhalb des offenen Projekts (Übersicht, Einsammeln, Regalplatz) ----------
    ziel = { u:true, id } (Herkunft unklar) | { ordner, id } | { id } (offenes Projekt). fn(probe, am) ändert, false = nichts tun. */
 async function aendern(ziele, fn, opt) {
@@ -5421,7 +5778,7 @@ function platzEtikettenDialog() {
 function anleitungHtml() {
   return `<section class="karte anleitung" style="padding:20px 26px"><h1>Kurzanleitung</h1>
   <ol>
-    <li><b>Erfassen:</b> Im Projekt (aus der Projektzentrale oder „+ Rückstellprobe … (Projekt wählen)“) „+ Rückstellprobe“ oder „Aus Laborproben übernehmen …“. Gelb = Pflicht: Was, Raum/Ort, Probenahme, Regalplatz. Bezeichnung von groß nach klein: Gebäude → Etage → Raum (+ „Brandraum“) → Oberfläche → Attribute. Raumkürzel wie im Büro (Kinderzimmer = KiZ, Treppenhaus = TRH).</li>
+    <li><b>Erfassen</b> (ab 0.4.0 wie in LabelKit): Im Projekt oben die Probenart als Kachel wählen (PAK-Wischproben, Chlorid-Wischproben, Asbestproben, Brandgeruch, Sonstige Proben), dann „+ Probe“, „+ 5“ oder „Vorbelegung …“ – oder Schritt für Schritt mit der Geführten Eingabe (Strg+Shift+E, Enter = weiter, Esc = beenden). Die Spalten sind dieselben wie in LabelKit; hinten (grün) stehen „Aufbewahren bis“ und „Regalplatz“, Behälter, Notiz und „Asbest / schadstoffhaltig (Verdacht)“ in der Karte unter der Liste. Gleiche Probenahme und „Von“ stehen oben bei „Für alle Proben gleich“ („Spalten zeigen“ holt sie in die Liste). Gelb = Pflicht: Raum/Ort (bei Sonstige auch Was), Probenahme, Regalplatz. Raum/Ort von groß nach klein: Gebäude → Etage → Raum (+ „Brandraum“), Raumkürzel wie im Büro (Kinderzimmer = KiZ, Treppenhaus = TRH). Proben aus LabelKit: „+ Aus Laborproben übernehmen …“. Proben von vor 0.4.0 stehen unter „Sonstige Proben“.</li>
     <li><b>Etikett drucken:</b> gleicher Bogen und gleiche Druckeinstellungen wie LabelKit (A4, 12 Etiketten 97 × 42,3 mm, 100 %, keine Ränder). Bei einem angebrochenen Bogen das erste freie Feld wählen. Ab dem ersten Druck ist die Nummer fest; danach wird storniert statt gelöscht.</li>
     <li><b>${DECKEL}</b> Für nasse Proben, Eimer und verrußte Gefäße Polyester-Etiketten im selben Format nehmen.</li>
     <li><b>Frist:</b> ${fristMonate()} Monate nach Übergabe des Berichts („Ans Büro übergeben“ in der Projektzentrale), bis Monatsende. Gibt es noch keinen übergebenen Bericht, gilt vorläufig die Probenahme + ${fristMonate()} Monate – solche Proben stehen bei „Fällig“ mit dem gelben Hinweis „kein Bericht übergeben – bitte prüfen“. Maßgeblich ist immer LagerKit, nicht das Datum auf dem Etikett.</li>

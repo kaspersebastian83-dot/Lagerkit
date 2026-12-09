@@ -59,8 +59,8 @@ t('F2: gelesen mit ortstermine.js – fehlt die Datei, nur Termin 1 (wie 0.3.0)'
   assert.equal(K.probenahmeVorschlag(T2, '2026-11-28'), '2026-11-27');
 });
 t('F2: App nimmt den Vorschlag nur beim Anlegen (vorhandene Proben werden nicht umgeschrieben)', () => {
-  assert.match(html, /probenahme: K\.probenahmeVorschlag\(P\.info\.pj, heute\(\)\)/);
-  assert.equal((html.match(/probenahmeVorschlag\(/g) || []).length, 2, 'nur in neueProbe (und der Definition)');
+  assert.match(html, /probenahme: v\.probenahme \|\| K\.probenahmeVorschlag\(P\.info\.pj, heute\(\)\)/);   // ab 0.4.0 in vorbelegung() (Vorbelegung … geht vor)
+  assert.equal((html.match(/probenahmeVorschlag\(/g) || []).length, 2, 'nur für neue Proben (vorbelegung) und die Definition');
   assert.match(html, /K\.ortstermineText\(S\.p\.info\.pj\)/);
 });
 

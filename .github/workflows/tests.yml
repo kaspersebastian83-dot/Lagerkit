@@ -23,9 +23,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: BerichtKit, LexiKit, Projektzentrale daneben holen (Look, spektron-ordner.js, Ordnername byte-gleich)
+      - name: BerichtKit, LexiKit, Projektzentrale, LabelKit daneben holen (Look, spektron-ordner.js, Ordnername byte-gleich; 0.4.0: Listen wie LabelKit)
         run: |
-          for r in berichtkit lexikit projektzentrale; do git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/$r.git ../$r; done
+          for r in berichtkit lexikit projektzentrale labelkit; do git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/$r.git ../$r; done
       - name: jsQR nur für den Test (liest den erzeugten QR-Code zurück)
         run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/qr" jsqr@1.4.0 && echo "NODE_PATH=$RUNNER_TEMP/qr/node_modules" >> "$GITHUB_ENV"
       - name: Kern – Frist, Nummern, Codes, Tastatur-Layout, QR, Zusammenführen, Index
@@ -39,6 +39,8 @@ jobs:
         run: node tests/kern-030.cjs
       - name: Kern 0.3.1 – Probenahme bei mehreren Ortsterminen, „in LabelKit“ nach 14 Tagen gelb, „Laborauftrag gespeichert?“
         run: node tests/kern-031.cjs
+      - name: Kern 0.4.0 – Erfassen wie LabelKit (Texte aus den Einzelfeldern, „ganz leer“, alte Dateien, 0.3.1 ↔ 0.4.0, Listen wie LabelKit)
+        run: node tests/kern-040.cjs
       - name: Spektron-Look, spektron-ordner.js, laborauftraege.js und ortstermine.js byte-gleich, Offline-Dateien, kein Netz, Farbe
         run: node tests/dateien.cjs
         env:
@@ -78,6 +80,12 @@ jobs:
           LAGERKIT_BILDER: bilder
       - name: 0.3.1 – zwei Ortstermine (Kopfzeile, neue Probe), ein Termin wie 0.3.0, Probenliste bei 1366/1920 px, „in LabelKit“ nach 14 Tagen, „Laborauftrag gespeichert?“
         run: node tests/browser-031.cjs
+        env:
+          LANG: C.UTF-8
+          LAGERKIT_ALT_PFLICHT: '1'
+          LAGERKIT_BILDER: bilder
+      - name: 0.4.0 – Erfassen wie LabelKit (Kacheln, + Probe, Geführte Eingabe, Vorbelegung, Kopieren, 1366 px, LagerKit 0.3.1 als anderer PC)
+        run: node tests/browser-040.cjs
         env:
           LANG: C.UTF-8
           LAGERKIT_ALT_PFLICHT: '1'

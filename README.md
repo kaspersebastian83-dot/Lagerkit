@@ -11,6 +11,41 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.4.0 (09.12.2026) – Erfassen wie LabelKit
+
+Wunsch Dr. S: Rückstellproben so anlegen wie Proben in LabelKit, nur mit den Lagerangaben dazu. Vorschlag mit Mockups (Variante A,
+„voller Klon“) am 09.12.2026 gewählt; Unterlagen im Projektordner `lagerkit-erfassung/`. Datenformat, Nummern, Codes, Etiketten,
+Frist-Regel, Schreibweg und „Ans Labor geben“ bleiben, wie sie sind.
+
+- **Kacheln je Probenart wie in LabelKit:** PAK-Wischproben, Chlorid-Wischproben, Asbestproben, Brandgeruch, Sonstige Proben – je Kachel
+  dieselben Spalten, Auswahllisten und dieselbe Reihenfolge wie LabelKit 5.9.0 (PAK/Chlorid: Raum/Ort · Beaufschlagung · Oberflächenart ·
+  cm²; Asbest: Raum/Ort · Bauteil/Material · Bindung · Zustand · Matrix; Brandgeruch: Probenbeschreibung · Raum/Ort; Sonstige: Was ·
+  Raum/Ort · Art wie bisher). Dazu „+ Probe“, „+ 5“, „Vorbelegung …“ und die gestrichelte Kachel „+ Aus Laborproben übernehmen …“.
+  Oben „Welche Rückstellproben hast du genommen?“ mit den Schritten ① Proben erfassen ② Etiketten drucken ③ Einräumen.
+- **Lager hinten, grün:** „Aufbewahren bis“ und „Regalplatz“ in jeder Zeile; Behälter, Notiz, „Asbest / schadstoffhaltig (Verdacht)“,
+  Kopieren, Verlängern, Sperren, Ans Labor geben und Verlauf in der Karte unter der Liste (Klick auf die Zeile).
+- **Für alle Proben gleich:** Haben alle Proben einer Kachel dieselbe Probenahme bzw. „Von“, stehen sie oben statt in der Liste
+  („Spalten zeigen“ holt sie zurück) – wie in LabelKit. Dort auch, auf welchen Regalplatz und in welchen Behälter neue Proben kommen.
+- **Vorbelegung …:** Anzahl, Probenahme, Von, Regalplatz, Behälter und je Kachel cm² (Wischproben), Matrix (Asbest) bzw. Art (Sonstige);
+  „Leere Angaben ergänzen“ füllt nur Leeres bei Proben ohne feste Nummer. Gilt für „+ Probe“ und die Geführte Eingabe, solange das Projekt offen ist.
+- **Geführte Eingabe** (Strg+Shift+E oder „Mehr …“; im leeren Zustand großer Knopf): eine Probe je Schritt, gleiche Felder wie die Zeile,
+  darunter der Block „Lager“ (Regalplatz, Behälter, Aufbewahren bis, Notiz, Verdacht). Enter = weiter (nach der letzten eine neue Probe),
+  „← Zurück“, Esc/„Beenden“ = Ende – eine dabei angelegte, ganz leere Probe ist dann wieder weg. Strg+Enter = neue Probe.
+- **Daten:** Was, Attribute und Art werden aus den Feldern gebildet – mit derselben Regel wie „Aus Laborproben übernehmen“ (PAK:
+  „Wischprobe (Doppel) PAK“, „verrußt, Aufsicht“; Asbest: Bauteil, „Bindung, Zustand“, Materialprobe; Brandgeruch: „Brandgeruch-Probe ·
+  …“) und weiter geschrieben. Etikett, Übersicht, Index, Projektzentrale und LabelKit „Aus LagerKit übernehmen“ lesen nur diese und
+  bleiben unverändert. Die Felder selbst stehen zusätzlich in `erfassung` an der Probe (`{ art: "pak"|"chlorid"|"asbest"|"brandgeruch",
+  beaufschlagung, oberflaeche, cm2 | bauteil, bindung, zustand, matrix | beschreibung }`). Die Projektdatei bleibt **Fassung 1**.
+- **Bisherige Proben** (ohne `erfassung`) stehen unter „Sonstige Proben“, aus LabelKit übernommene unter ihrer LabelKit-Art (mit den
+  Texten, ohne Einzelfelder). Öffnen schreibt nichts um. Neu übernommene Laborproben bekommen die Einzelfelder aus LabelKit zum Anzeigen
+  (die Texte kommen weiter aus LabelKit und werden dort geändert). Eine Sonstige Probe wird geschrieben wie mit 0.3.1.
+- **PC mit 0.3.1 im selben Büro:** öffnet die Datei normal; ändert er eine Probe aus einer Kachel (z. B. Regalplatz), bleiben die
+  Einzelfelder stehen (getestet mit dem unveränderten 0.3.1-Kern, `tests/alt/kern-0.3.1.js`, und im Browser mit 0.3.1 aus git). Er zeigt
+  sie in seiner alten Liste mit Was/Raum/Ort/Art; ändert er dort „Was“, gilt bei 0.4.0 wieder die Regel aus den Feldern, sobald dort ein
+  Feld geändert wird. „Ganz leer“ ist eine Kachel-Probe für 0.3.1 nie (er löscht nichts). Trotzdem bitte überall neu laden.
+- „+ Rückstellprobe“ heißt jetzt „+ Probe“ und legt in der gewählten Kachel an. Kopieren steht in der Karte (nicht in der Zeile, damit
+  die Liste bei 1366 px ohne seitliches Schieben passt).
+
 ## 0.3.1 (03.12.2026) – Fehlersuche Dezember, Lauf 1 (F2, F5, F6, F15)
 
 Befunde und Entscheidungen: Projekt-Doc `claude/spektron-bugrun-2026-12-1-feld-befunde.md` (Entscheidungen 2, 5 und 8, Basti 03.12.2026).
@@ -241,10 +276,17 @@ INCORPORATED.
   doppelte Einträge, ohne `ortstermine.js` wie 0.3.0) und Kopfzeile; „in LabelKit“: Tag 14 keine Zeile, Tag 15 die Zeile (ganz, Teil,
   anderes Projekt, Berliner Kalendertag), nicht bei offen/beim Labor/Ergebnis/storniert; F5-Text mit Etiketten und einem Auftrag, dort
   nie die Zeile; mit festgehaltenen Aufträgen oder ohne feste Nummer die Zeile.
+- `node tests/kern-040.cjs` (0.4.0) – Was/Attribute/Art aus den Einzelfeldern = Regel aus `laborproben()` (LabelKit-Testdatei),
+  Vorgaben (600 cm²), Feld setzen, Kachel einer Probe, „ganz leer“ mit Einzelfeldern, alte Datei bleibt Fassung 1 und unverändert,
+  0.3.1-Kern als zweiter PC (Einzelfelder bleiben, gleichzeitige Änderungen beider bleiben, Index gleich), Listen wie LabelKit (daneben).
+- `node tests/browser-040.cjs` (0.4.0) – alte Proben unter „Sonstige“, Öffnen schreibt nichts; PAK mit „+ Probe“ (Spalten, Auswahl,
+  Datei); Asbest mit der Geführten Eingabe (Strg+Shift+E, Enter, Zurück, Esc, leere Probe weg); Brandgeruch mit „Vorbelegung …“;
+  Kopieren; „Für alle Proben gleich“ / „Spalten zeigen“; 1366 px ohne seitliches Schieben; LagerKit 0.3.1 (9f6f954 aus git) ändert den
+  Regalplatz → Einzelfelder bleiben; nur eigene Dateien.
 - `node tests/browser-031.cjs` (0.3.1) – zwei Ortstermine (Kopfzeile, neue Probe 27.11., am 26.11. noch Termin 1, vorhandene unverändert),
   ein Termin und kein Termin; gleiche Schritte mit LagerKit 0.3.0 (b7cc09a aus git) → gleiche Datei; Probenliste bei 1366 × 768 und
   1920 × 1080 (Regalplatz, Art, „Von“ nicht gekürzt, passt in die Breite, auch mit einem sehr langen Platznamen) und mit offener
   Seitenleiste; „in LabelKit“ Tag 14/15 an Zeile und Karte, „LabelKit öffnen“; F5 ohne Zeile, auch nach drei Monaten, in Projekt und
   Übersicht; Nachauftrag → „beim Labor · Auftrag 3“; Projektdateien nur gelesen; nur eigene Dateien.
-- Lokal: Repos `berichtkit`, `lexikit`, `projektzentrale` neben `Lagerkit` klonen; `NODE_PATH` auf `playwright` und `jsqr`; `LANG=C.UTF-8`.
+- Lokal: Repos `berichtkit`, `lexikit`, `projektzentrale`, `labelkit` neben `Lagerkit` klonen; `NODE_PATH` auf `playwright` und `jsqr`; `LANG=C.UTF-8`.
   Alle Testdaten sind erfunden.
