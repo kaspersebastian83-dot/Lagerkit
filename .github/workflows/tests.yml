@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - name: BerichtKit, LexiKit, Projektzentrale, LabelKit daneben holen (Look, spektron-ordner.js, Ordnername byte-gleich; 0.4.0: Listen wie LabelKit)
+      - name: BerichtKit, LexiKit, Projektzentrale, LabelKit daneben holen (Look, spektron-ordner.js, Ordnername byte-gleich; ab 0.4.0 Listen wie LabelKit)
         run: |
           for r in berichtkit lexikit projektzentrale labelkit; do git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/$r.git ../$r; done
       - name: jsQR nur für den Test (liest den erzeugten QR-Code zurück)
