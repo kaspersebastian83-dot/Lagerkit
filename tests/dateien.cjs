@@ -22,7 +22,8 @@ const L = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 
 const kontrast = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 for (const f of [farbe[1], farbe[2]]) assert.ok(kontrast(f, '#ffffff') >= 4.5, f + ' auf Weiß unter 4,5 : 1');
 const belegt = ['#5469b8', '#2f87a6', '#7a5ca8', '#4179b2', '#b0683c', '#2f7d6d', '#3a8a83', '#8a5f0f', '#2c3e60', '#5b6b78'];   // Leiste, LexiKit, FinanzKit, TeamKit, Büro
-assert.ok(!belegt.includes(farbe[1].toLowerCase()), 'App-Farbe schon vergeben');
+// Ausnahme: LagerKit nimmt ab 0.5.0 bewusst das Blau von LabelKit (Entscheidung Dr. S 09.12.2026, Wiedererkennung) – sonst bleibt jede Farbe einmalig
+assert.ok(farbe[1].toLowerCase() === '#5469b8' || !belegt.includes(farbe[1].toLowerCase()), 'App-Farbe schon vergeben');
 // 3. spektron-ordner.js byte-gleich mit der Projektzentrale (Vorlage)
 const so = fs.readFileSync(path.join(ROOT, 'spektron-ordner.js'), 'utf8');
 assert.match(so, /^\/\* SPEKTRON-ORDNER v1 /); assert.match(so, /\/\* SPEKTRON-ORDNER-ENDE \*\/\n?$/);
