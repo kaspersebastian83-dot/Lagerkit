@@ -3226,13 +3226,26 @@ const inhalt = x => JSON.stringify(Object.keys(x || {}).filter(k => !LISTEN.incl
 /** Felder, die diese Seite gegenüber dem zuletzt gelesenen Stand (_basis) geändert hat; ohne _basis null (ganzer Eintrag gilt) */
 function geaenderteFelder(x) {
   const b = x && x._basis; if (!b) return null;
-  return [...new Set([...Object.keys(x), ...Object.keys(b)])].filter(k => !LISTEN.includes(k) && k !== 'geaendert' && k !== '_basis' && JSON.stringify(x[k]) !== JSON.stringify(b[k]));
+  // 0.4.0: Erfassung (gleiche Art) Feld für Feld – zwei PCs dürfen verschiedene Einzelfelder ändern; Was/Attribute/Art werden danach neu abgeleitet
+  const teil = erfTeilweise(x, b);
+  const f = [...new Set([...Object.keys(x), ...Object.keys(b)])].filter(k => !LISTEN.includes(k) && k !== 'geaendert' && k !== '_basis' && !(teil && (k === 'erfassung' || ERF_ABGELEITET.includes(k))) && JSON.stringify(x[k]) !== JSON.stringify(b[k]));
+  if (teil) for (const k of new Set([...Object.keys(x.erfassung), ...Object.keys(b.erfassung)])) if (JSON.stringify(x.erfassung[k]) !== JSON.stringify(b.erfassung[k])) f.push('erfassung.' + k);
+  return f;
 }
+const ERF_ABGELEITET = ['was', 'attribute', 'art'];
+function erfTeilweise(x, b) { return !!(x && b && x.erfassung && b.erfassung && typeof b.erfassung === 'object' && x.erfassung.art === b.erfassung.art && erfTexte(x.erfassung)); }
+/** Feld eines Eintrags, auch „erfassung.<feld>“ */
+function feldWert(o, k) { return k.startsWith('erfassung.') ? (o && o.erfassung ? o.erfassung[k.slice(10)] : undefined) : (o ? o[k] : undefined); }
 /** Eigene Änderung auf den Stand der Platte legen: nur die geänderten Felder (ein anderer PC kann andere Felder geändert haben) */
 function aufPlatteLegen(d, x) {
   const f = geaenderteFelder(x); if (!d || !f) { const y = Object.assign({}, x); delete y._basis; return y; }
-  const y = JSON.parse(JSON.stringify(d));
-  for (const k of f) { if (x[k] === undefined) delete y[k]; else y[k] = JSON.parse(JSON.stringify(x[k])); }
+  const y = JSON.parse(JSON.stringify(d)), erf = f.filter(k => k.startsWith('erfassung.')).map(k => k.slice(10));
+  for (const k of f) { if (k.startsWith('erfassung.')) continue; if (x[k] === undefined) delete y[k]; else y[k] = JSON.parse(JSON.stringify(x[k])); }
+  if (erf.length) {
+    if (!(y.erfassung && typeof y.erfassung === 'object' && y.erfassung.art === x.erfassung.art)) y.erfassung = JSON.parse(JSON.stringify(x.erfassung));
+    else { y.erfassung = Object.assign({}, y.erfassung); for (const k of erf) { if (x.erfassung[k] === undefined) delete y.erfassung[k]; else y.erfassung[k] = x.erfassung[k]; } }
+    erfAnwenden(y);
+  }
   for (const k of LISTEN) if (x[k]) y[k] = x[k];
   y.geaendert = x.geaendert;
   return y;
@@ -3243,7 +3256,7 @@ function enthaelt(disk, eigene) {
   return (eigene || []).every(x => {
     const d = nach.get(x.id); if (!d) return false;
     const f = geaenderteFelder(x);
-    if (f ? f.some(k => JSON.stringify(d[k]) !== JSON.stringify(x[k])) : inhalt(d) !== inhalt(x)) return false;
+    if (f ? f.some(k => JSON.stringify(feldWert(d, k)) !== JSON.stringify(feldWert(x, k))) : inhalt(d) !== inhalt(x)) return false;
     return LISTEN.every(k => (x[k] || []).every(e => (d[k] || []).some(f => (f.id || f.code) === (e.id || e.code) && (!e.aufgehoben || f.aufgehoben))));
   });
 }
@@ -4710,13 +4723,14 @@ function lueckenHtml() {
 async function projektAktion(a, d, b) {
   const P = S.p; if (!P) return;
   if (a === 'waehlen') { if (b.closest('input,select,button,label')) { if (P.gewaehlt !== d.id) { P.gewaehlt = d.id; const det = $('detail'); if (det) det.outerHTML = detailHtml(probeVon(d.id), ctxP(), !!P.nurLesen); else neuZeichnen(); document.querySelectorAll('tr.gewaehlt').forEach(x => x.classList.remove('gewaehlt')); const tr = b.closest('tr'); if (tr) tr.classList.add('gewaehlt'); } return; } P.gewaehlt = d.id; neuZeichnen(); return; }
+  // Kachel wechseln und „Spalten zeigen“ ändern nichts – auch schreibgeschützt erlaubt
+  if (a === 'erf-tab') { P.tab = d.art; P.tabFuer = P.blitz || P.gewaehlt; P.spaltenZeigen = false; neuZeichnen(); return; }
+  if (a === 'spalten') { P.spaltenZeigen = !P.spaltenZeigen; neuZeichnen(); return; }
   if (P.nurLesen && a !== 'lk-zu') return;
   const p = d.id ? probeVon(d.id) : null;
   switch (a) {
     case 'neu': { if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; } const n = neueProbe(P); P.gewaehlt = n.id; neuZeichnen(); const i = document.querySelector(`tr[data-probe="${CSS.escape(n.id)}"] input[data-feld], tr[data-probe="${CSS.escape(n.id)}"] select[data-feld]`); if (i) i.focus(); return; }
     case 'neu5': { if (!plaetze().length) { toast('Erst Regalplätze anlegen (Mehr … › Regalplätze).', 'schlecht'); return; } let n; for (let i = 0; i < 5; i++) n = neueProbe(P); P.gewaehlt = n.id; neuZeichnen(); return; }
-    case 'erf-tab': P.tab = d.art; P.tabFuer = P.blitz || P.gewaehlt; P.spaltenZeigen = false; neuZeichnen(); return;
-    case 'spalten': P.spaltenZeigen = !P.spaltenZeigen; neuZeichnen(); return;
     case 'vorbelegung': return vorbelegungDialog();
     case 'gefuehrt': return gefuehrtStart();
     case 'gf-zurueck': if (S.gf) gfWeiter(-1); return;

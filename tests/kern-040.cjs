@@ -94,6 +94,28 @@ t('PC mit 0.3.1 ändert eine 0.4.0-Probe (Regalplatz): Einzelfelder bleiben, Tex
   const info = { ordner: ORD, personen: D.MA.personen, uebergabe: '', asbest: new Set(), monate: 3, stand: null, gelesen: '2026-12-09T12:00:00.000Z', heute: '2026-12-09' };
   assert.equal(JSON.stringify(K.indexEintrag(dann, info)), JSON.stringify(ALT.indexEintrag(dann, info)));
 });
+t('Zwei PCs mit 0.4.0 ändern verschiedene Einzelfelder derselben Probe: beide bleiben, Texte aus dem Ergebnis (Codex-Befund PR #5)', () => {
+  const p = K.erfAnwenden(D.probe({ id: 'r3', nr: 3, ort: 'KG Flur', platz: 'pa1', erfassung: K.erfNeu('asbest'), geaendert: '2026-12-09T09:00:00.000Z' }));
+  const disk = K.mergen('projekt', null, { eintraege: [kopie(p)], felder: { werte: { projekt: { nr: '26.0612', ordner: ORD } }, am: '2026-12-09T09:00:00.000Z' } });
+  const b = kopie(disk.proben[0]);
+  const pc1 = kopie(b); K.erfSetzen(pc1, 'bauteil', 'Fliesenkleber'); pc1._basis = kopie(b); pc1.geaendert = '2026-12-09T10:00:00.000Z';
+  const pc2 = kopie(b); K.erfSetzen(pc2, 'bindung', 'fest gebunden'); pc2._basis = kopie(b); pc2.geaendert = '2026-12-09T10:00:01.000Z';
+  assert.deepEqual(K.geaenderteFelder(pc1), ['erfassung.bauteil'], 'nur das Einzelfeld gilt als geändert');
+  const nach1 = K.mergen('projekt', kopie(disk), { eintraege: [pc1] });
+  assert.ok(K.enthaelt(nach1.proben, [pc1]));
+  const nach2 = K.mergen('projekt', kopie(nach1), { eintraege: [pc2] });
+  const e = nach2.proben[0];
+  assert.equal(e.erfassung.bauteil, 'Fliesenkleber', 'Eingabe von PC 1 bleibt'); assert.equal(e.erfassung.bindung, 'fest gebunden');
+  assert.equal(e.was, 'Fliesenkleber'); assert.equal(e.attribute, 'fest gebunden'); assert.equal(e.art, 'Materialprobe');
+  assert.ok(K.enthaelt(nach2.proben, [pc2]), 'PC 2 sieht seine Änderung als gespeichert');
+  // dasselbe Einzelfeld auf beiden: zuletzt gespeichert gewinnt (wie bei jedem Feld)
+  const pc3 = kopie(b); K.erfSetzen(pc3, 'bauteil', 'Wandputz'); pc3._basis = kopie(b); pc3.geaendert = '2026-12-09T10:00:02.000Z';
+  const nach3 = K.mergen('projekt', kopie(nach2), { eintraege: [pc3] });
+  assert.equal(nach3.proben[0].erfassung.bauteil, 'Wandputz'); assert.equal(nach3.proben[0].was, 'Wandputz'); assert.equal(nach3.proben[0].erfassung.bindung, 'fest gebunden');
+  // Sonstige (ohne Einzelfelder): Was wie bisher als ganzes Feld
+  const s = D.probe({ id: 'r4', nr: 4, was: 'Asche', ort: 'EG', platz: 'pa1' }), sb = kopie(s), sx = Object.assign(kopie(s), { was: 'Brandschutt', _basis: sb });
+  assert.deepEqual(K.geaenderteFelder(sx), ['was']);
+});
 t('Listen wie LabelKit 5.9.0', () => {
   assert.deepEqual(K.BEAUFSCHLAGUNG, ['gereinigt', 'mit Belag', 'leicht verrußt', 'verrußt', 'mit Ruß', 'mit Kondensat', 'mit Staub']);
   assert.deepEqual(K.OBERFLAECHEN, ['Aufsicht', 'Ansicht', 'Untersicht']);

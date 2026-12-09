@@ -207,6 +207,14 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
       assert.equal(await page.locator('tr[data-probe]').last().locator('select[data-feld="erf-oberflaeche"]').inputValue(), 'Untersicht', '0.4.0 zeigt sie wieder in der Kachel');
     } else { assert.ok(!process.env.LAGERKIT_ALT_PFLICHT, 'LagerKit 0.3.1 (9f6f954) nicht aus git lesbar'); console.log('  (ohne git: Vergleich mit 0.3.1 übersprungen)'); }
 
+    /* ---------- Schreibgeschützt: Kacheln wechseln geht trotzdem (Codex-Befund PR #5) ---------- */
+    schritt('Nur ansehen: Kachel wechseln');
+    await gehe('projekt=' + encodeURIComponent(PA)); await kachel('pak');
+    await page.evaluate(() => { window.LagerKit.S.p.nurLesen = 'Test: nur ansehen'; });
+    await kachel('sonstige'); await kachel('pak');
+    assert.ok(await page.locator('tr[data-probe]').count() > 0, 'PAK-Proben sichtbar');
+    await gehe('projekt=' + encodeURIComponent(PA));
+
     /* ---------- Nur eigene Dateien ---------- */
     schritt('Nur eigene Dateien');
     await gehe(''); await ruhig();
