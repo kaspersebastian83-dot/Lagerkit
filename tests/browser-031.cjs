@@ -75,8 +75,11 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
   const zeile = nr => page.locator('tr[data-probe]').filter({ has: page.locator('.nr', { hasText: new RegExp('^R' + nr + '$') }) });
   const waehle = async nr => { await zeile(nr).locator('td').first().click(); await page.waitForSelector('#detail'); };
   const kopf = async () => (await page.textContent('#untertitel')).replace(/\s+/g, ' ').trim();
-  const datumNeu = async () => { const n = await page.locator('tr[data-probe]').count(); await page.click('[data-aktion="neu"]');
-    await page.waitForFunction(n => document.querySelectorAll('tr[data-probe]').length === n + 1, n); await ruhig();
+  // 0.4.0: Kacheln wie LabelKit – „Sonstige Proben“ ist die Liste von früher; gleiche Probenahme/„Von“ stehen oben („Spalten zeigen“)
+  const kachel = async art => { await page.click(`[data-aktion="erf-tab"][data-art="${art}"]`); await page.waitForSelector(`.kachel.an[data-art="${art}"]`); };
+  const spaltenZeigen = async () => { if (await page.locator('[data-aktion="spalten"]', { hasText: 'Spalten zeigen' }).count()) await page.click('[data-aktion="spalten"]'); };
+  const datumNeu = async () => { await kachel('sonstige'); await spaltenZeigen(); const n = await page.locator('tr[data-probe]').count(); await page.click('[data-aktion="neu"]');
+    await page.waitForFunction(n => document.querySelectorAll('tr[data-probe]').length === n + 1, n); await ruhig(); await spaltenZeigen();
     return page.locator('tr[data-probe]').last().locator('input[data-feld="probenahme"]').inputValue(); };
   try {
     await uhr('2026-11-28T10:00:00+01:00');
@@ -130,6 +133,7 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
         await page.evaluate(p => __weg(p), DATEI_B);
         await gehe('projekt=' + encodeURIComponent(PB), adresse);
         const k = await kopf();
+        if (await page.locator('[data-aktion="erf-tab"]').count()) await kachel('sonstige');   // ab 0.4.0
         await page.click('[data-aktion="neu"]'); await page.waitForSelector('tr[data-probe] input[data-feld="was"]');
         await page.fill('tr[data-probe] input[data-feld="was"]', 'Putz'); await page.press('tr[data-probe] input[data-feld="was"]', 'Tab');
         await page.fill('tr[data-probe] input[data-feld="ort"]', 'OG Bad, Wand'); await page.press('tr[data-probe] input[data-feld="ort"]', 'Tab');
@@ -144,7 +148,7 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
       const v030 = await ablauf(url.replace('/index.html', '/alt/index.html'));
       assert.equal(await page.evaluate(() => window.LagerKit.version), '0.3.0', 'wirklich 0.3.0');
       const v031 = await ablauf(url);
-      assert.equal(await page.evaluate(() => window.LagerKit.version), '0.3.1');
+      assert.notEqual(await page.evaluate(() => window.LagerKit.version), '0.3.0', 'die aktuelle Fassung');
       assert.equal(v031.k, v030.k, 'Kopfzeile wie 0.3.0');
       assert.deepEqual(v031.d, v030.d, 'gespeicherte Datei wie mit 0.3.0');
       assert.equal(v031.d.proben[0].probenahme, '2026-11-25');
@@ -154,6 +158,7 @@ const LKB = { version: '5.7.2', gespeichertAm: '2026-12-03T11:00:00.000Z', nrSch
     const lesbar = async (breite, hoehe) => {
       await page.setViewportSize({ width: breite, height: hoehe });
       await gehe('projekt=' + encodeURIComponent(PA));
+      await spaltenZeigen();
       const m = await page.evaluate(() => {
         const c = document.createElement('canvas').getContext('2d'), aus = [];
         for (const el of document.querySelectorAll('#tabelle tr[data-probe] select, #tabelle tr[data-probe] input[type=text]')) {

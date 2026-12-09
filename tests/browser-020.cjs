@@ -138,7 +138,7 @@ const LAGER = { bericht: D.P.bericht + '/_Spektron/LagerKit/26.0571_Lager.json',
     await page.click('dialog[open] [data-bf="projekt"]');
     await page.fill('#pwSuche', '26.0612');
     await page.click(`[data-pw="${D.P.neu}"]`);
-    await page.waitForSelector('h1:has-text("Rückstellproben in diesem Projekt")'); await ruhig();
+    await page.waitForSelector('h1:has-text("Welche Rückstellproben hast du genommen?")'); await ruhig();
     await toastWarte(/LKB0002 ist jetzt 26\.0612 R2/);
     const neueZeile = page.locator('tr.gewaehlt');
     assert.match(await neueZeile.textContent(), /R2/);
