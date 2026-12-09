@@ -8,7 +8,7 @@
 <title>LagerKit · Spektron</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#4c6322">
+<meta name="theme-color" content="#5469b8">
 <script src="spektron-ordner.js"></script>
 <script src="laborauftraege.js"></script>
 <script src="ortstermine.js"></script>
@@ -57,9 +57,11 @@ body{font-family:var(--sp-font);background:var(--sp-bg);color:var(--sp-text)}
 </style>
 <style>
 :root{
-  /* LagerKit-Farbe: Moosgrün (noch frei in der Suite; Mock-up-Türkis liegt zu nah an BelegKit #2f7d6d und LexiKit #3a8a83).
-     #5f7a2b auf Weiß 4,9 : 1, #4c6322 auf Weiß 6,7 : 1 – nach dem Spektron-Look gesetzt */
-  --sp-app:#5f7a2b; --sp-app-dunkel:#4c6322;
+  /* LagerKit-Farbe: ab 0.5.0 das Blau von LabelKit (Entscheidung Dr. S 09.12.2026: LabelKit in LagerKit wiedererkennen; bis 0.4.0
+     Moosgrün #5f7a2b). #5469b8 auf Weiß 5,1 : 1, wie in LabelKit ohne dunklere Stufe. Grün bleibt nur für die Lager-Angaben
+     (--lager: Spalten „Aufbewahren bis“ / „Regalplatz“, „neue Proben: Regalplatz …“, Block „Lager“) – nach dem Spektron-Look gesetzt */
+  --sp-app:#5469b8; --sp-app-dunkel:#5469b8;
+  --lager:#4c6322; --lager-hell:#eef3e3; --lager-zelle:#f8faf3;
   --rot-bg:#f8e3df; --rot-rand:#e8b7ad; --rot-text:#8c2d22;
   --gelb-bg:#fbf0c9; --gelb-rand:#e6cf7a; --gelb-text:#5e4a00;
   --lila-bg:#e8e4f3; --lila-text:#4b3c86;
@@ -68,7 +70,7 @@ body{font-family:var(--sp-font);background:var(--sp-bg);color:var(--sp-text)}
 }
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-size:15px}
-a{color:var(--sp-app-dunkel)}a:hover{color:#2f3e14}
+a{color:var(--sp-app-dunkel)}a:hover{color:#3d4a82}
 button{font-family:inherit;cursor:pointer}
 input,select,textarea{font-family:inherit;font-size:15px;color:var(--sp-text)}
 [hidden]{display:none!important}
@@ -173,7 +175,7 @@ details.klapp[open] > summary{border-bottom:1px solid var(--sp-line)}
 .erf .labor-marken{max-width:240px}   /* lange Hinweise zur Übergabe brechen um, statt „Was“ und „Raum/Ort“ zusammenzudrücken */
 .erf td{padding:8px 6px}
 .erf .luecke{background:var(--sp-gap)!important;border-color:#d6b800!important}
-.erf tr.gewaehlt td{background:#f2f6ea}
+.erf tr.gewaehlt td{background:#eef0f9}
 .erf .ro{color:#3a4954}
 .erf .klein{font-size:12px;color:var(--sp-muted)}
 .erf .quelle{font-size:12px;color:var(--sp-app-dunkel)}
@@ -186,20 +188,20 @@ details.klapp[open] > summary{border-bottom:1px solid var(--sp-line)}
 .stufe.an .kreis{background:var(--sp-app);border-color:var(--sp-app);color:#fff}.stufe.fertig .kreis{border-color:var(--sp-app);color:var(--sp-app-dunkel)}
 .stufen .strich{width:22px;height:2px;background:#d3d8dc}
 .kacheln{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.kachel{border:2px solid #cfd8bf;border-radius:10px;background:#fff;padding:9px 14px;font:inherit;font-weight:700;color:var(--sp-text);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.kachel.an{border-color:var(--sp-app);box-shadow:0 0 0 3px #e6eed8}
+.kachel{border:2px solid var(--sp-line2);border-radius:10px;background:#fff;padding:9px 14px;font:inherit;font-weight:700;color:var(--sp-text);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.kachel.an{border-color:var(--sp-app);box-shadow:0 0 0 3px #eef0f9}
 .kachel.gestrichelt{border-style:dashed;color:var(--sp-app-dunkel);font-weight:600}
 .pille-erf{background:#e4f2e0;color:#2f6b2a;border-radius:10px;font-size:12.5px;padding:2px 8px;font-weight:600}.pille-erf.gelb{background:var(--sp-gap);color:#6b5600}
 .erf-titel{font-size:20px;margin:0}.erf-titel .leise{font-size:14px;font-weight:400}
 .gleich-leiste{margin:0 18px 10px;background:#f6f7f8;border:1px solid var(--sp-line);border-radius:8px;padding:9px 14px;font-size:14.5px}
-.gleich-leiste .lager-hinweis{background:#eef3e3;border-radius:5px;padding:1px 6px}
-.erf th.lager{background:#eef3e3;color:var(--sp-app-dunkel)}.erf td.lager{background:#f8faf3}
+.gleich-leiste .lager-hinweis{background:var(--lager-hell);border-radius:5px;padding:1px 6px}
+.erf th.lager{background:var(--lager-hell);color:var(--lager)}.erf td.lager{background:var(--lager-zelle)}
 .erf .akt{margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}.erf .akt .linkknopf{font-size:12.5px}
 .erf input[data-feld="attribute"]{min-width:90px}
 .erf select.matrix{max-width:200px}.erf input.cm2{width:70px}
 .erf td.leer-erf{text-align:center;padding:26px 18px!important}
-.lager-block{background:#eef3e3;border-radius:10px;padding:6px 14px 10px;margin-top:8px}
-.lager-titel{font-weight:700;color:var(--sp-app-dunkel);font-size:14px;margin-bottom:4px}
+.lager-block{background:var(--lager-hell);border-radius:10px;padding:6px 14px 10px;margin-top:8px}
+.lager-titel{font-weight:700;color:var(--lager);font-size:14px;margin-bottom:4px}
 dialog.gf{width:min(600px,94vw);max-height:96vh}
 .gf-kopf{display:flex;align-items:baseline;gap:12px;background:#f3f4f2;border:1px solid var(--sp-line);border-radius:8px;padding:8px 12px;margin:6px 0 4px}
 .gf-nr{font-weight:700;font-size:16px}
@@ -296,8 +298,8 @@ dialog::backdrop{background:rgba(23,34,44,.45)}
 .anleitung li{margin:4px 0}
 .platzliste td input{height:36px;border:1.5px solid var(--sp-line2);border-radius:8px;padding:0 8px;width:100%}
 /* ===== 0.5.0 – Aussehen wie LabelKit (Wunsch Dr. S 09.12.2026: Wiedererkennung). Aufbau, Größen und Bausteine wie LabelKit 5.x
-   (Kopfband, Kacheln, Artkarte, Tabelle, Fußleiste), Farbe bleibt LagerKit-Grün. Steht zuletzt und geht den Regeln darüber vor. ===== */
-:root{--lk-kopf:56px; --app-hell:#eef3e3; --hdr:#17222c}
+   (Kopfband, Kacheln, Artkarte, Tabelle, Fußleiste) und Farbe wie LabelKit (Blau); Lager-Angaben bleiben grün. Steht zuletzt und geht den Regeln darüber vor. ===== */
+:root{--lk-kopf:56px; --app-hell:#eef0f9; --hdr:#17222c}
 html{scroll-padding-top:calc(var(--lk-kopf) + 12px);scroll-padding-bottom:72px}
 /* Kopfband (wie LabelKit: Spektron-Leiste v3 kompakt) – dunkel, „Alle Projekte“ als Symbol, Projekt groß und weiß */
 .kopf{background:var(--hdr);border-bottom:0;color:#dfe8ee;z-index:40}
@@ -327,7 +329,7 @@ h1{font-size:22px;line-height:1.2}
 .stufe.an .kreis{background:var(--sp-app-dunkel);border-color:var(--sp-app-dunkel);color:#fff}
 .stufe.fertig .kreis{border-color:var(--sp-app);color:var(--sp-app-dunkel)}
 .stufen .strich{width:20px;background:var(--sp-line2)}
-/* Kacheln der Probenarten wie LabelKit: eine Zeile, Rand grün, sobald es Proben gibt; gewählt = dunkler Rand und hell hinterlegt */
+/* Kacheln der Probenarten wie LabelKit: eine Zeile, Rand in der App-Farbe, sobald es Proben gibt; gewählt = dunkler Rand und hell hinterlegt */
 .kacheln[role=tablist]{gap:6px;margin:0}
 .kacheln[role=tablist] .kachel{flex-direction:row;align-items:center;flex-wrap:wrap;gap:2px 8px;min-height:44px;padding:5px 11px;border:2px solid var(--sp-line2);border-radius:var(--sp-radius-k);background:var(--sp-panel);box-shadow:none;font-weight:400}
 .kacheln[role=tablist] .kachel strong{font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap}
@@ -356,7 +358,7 @@ h1{font-size:22px;line-height:1.2}
 .haupt.karte .detail{margin:12px -22px -18px;border-radius:0 0 var(--sp-radius) var(--sp-radius)}
 /* Tabelle wie LabelKit: Kopf ohne Großbuchstaben, ruhige Felder (Rahmen erst beim Überfahren / Fokus), Zeile mit Balken links */
 table.liste.erf th{position:sticky;top:0;z-index:2;background:var(--sp-panel2);color:var(--sp-muted);font-size:13px;font-weight:700;text-transform:none;letter-spacing:0;padding:10px}
-table.liste.erf th.lager{background:#e6eed8;color:var(--sp-app-dunkel)}
+table.liste.erf th.lager{background:#e6eed8;color:var(--lager)}
 table.liste.erf th:first-child,table.liste.erf td:first-child{padding-left:14px}
 table.liste.erf th:last-child,table.liste.erf td:last-child{padding-right:14px}
 table.liste.erf td{vertical-align:middle;border-bottom:1px solid var(--sp-line)}
@@ -367,7 +369,7 @@ table.liste.erf tbody tr.gewaehlt td{background:var(--app-hell)}
 table.liste.erf tbody tr:hover td.lager{background:#f1f5e8}
 .erf input[type=text],.erf select{height:36px;border:1px solid transparent;border-radius:6px;padding:0 9px;background:transparent;font-size:15px;transition:border-color .15s,background .15s}
 .erf input[type=text]:hover,.erf select:hover{border-color:var(--sp-line2);background:var(--sp-panel)}
-.erf input[type=text]:focus,.erf select:focus{outline:none;border-color:var(--sp-app-dunkel);background:var(--sp-panel);box-shadow:0 0 0 3px rgba(95,122,43,.18)}
+.erf input[type=text]:focus,.erf select:focus{outline:none;border-color:var(--sp-app-dunkel);background:var(--sp-panel);box-shadow:0 0 0 3px rgba(84,105,184,.16)}
 .erf input[type=text]:focus-visible,.erf select:focus-visible{outline:none}
 .erf .luecke{border-color:#e4c04a!important;background:#fff9e0!important}
 .erf .luecke::placeholder{color:#8a6d00}
@@ -3726,7 +3728,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 const APP_VERSION = '0.5.0';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
-  ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Die Farbe bleibt LagerKit-Grün. Bedienung und Dateien unverändert.'],
+  ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Farbe wie LabelKit (Blau); Grün nur noch für die Lager-Angaben. Bedienung und Dateien unverändert.'],
   ['0.4.0', '09.12.2026', 'Rückstellproben erfassen wie in LabelKit: Kacheln je Probenart (PAK, Chlorid, Asbest, Brandgeruch, Sonstige) mit denselben Spalten und Auswahllisten, „+ Probe“, „+ 5“, „Vorbelegung …“, „Für alle Proben gleich“ und die Geführte Eingabe (Strg+Shift+E) – dazu hinten grün die Lagerangaben (Aufbewahren bis, Regalplatz; Behälter, Notiz, Verdacht in Karte und Geführter Eingabe). Was, Attribute und Art entstehen aus den Feldern wie bei „Aus Laborproben übernehmen“; Etikett, Übersicht und Projektzentrale bleiben, wie sie sind. Bisherige Proben stehen unter „Sonstige Proben“ und werden nicht umgeschrieben.'],
   ['0.3.1', '03.12.2026', 'Mehrere Ortstermine: Eine neue Rückstellprobe bekommt als Probenahme den neuesten Ortstermin bis heute (wie in LabelKit) – vorher immer den ersten; oben stehen alle Termine. Vorhandene Proben behalten ihr Datum. Gelbe Zeile, wenn eine ans Labor gegebene Probe seit mehr als 14 Tagen in LabelKit übernommen ist, aber noch ohne Laborauftrag. „in LabelKit · Probe 1 – Laborauftrag gespeichert?“, wenn LagerKit nicht erkennen kann, ob sie schon beim Labor ist. Bei 1366 px Breite sind Regalplatz, „Von“ und „Art“ in der Liste wieder ganz lesbar.'],
   ['0.3.0', '29.11.2026', 'Ans Labor geben: eine Rückstellprobe ganz oder einen Teil ans Labor geben – im selben oder in einem anderen Projekt; LabelKit übernimmt sie mit einem Klick als neue Probe. LagerKit liest danach LabelKit und ResultKit und zeigt „soll ans Labor“, „in LabelKit“, „beim Labor“, „Ergebnis da“ oder „storniert“ (nie gespeichert, jedes Mal neu gelesen). Was offen ist, lässt sich nicht entsorgen oder einsammeln; ein Rest im Regal wartet, bis der Bericht ans Büro gegangen ist. Zurücknehmen geht, solange LabelKit nicht übernommen hat. Eine Projektdatei mit Übergabe wird als neue Fassung gespeichert – ein altes LagerKit-Fenster kann sie nur noch ansehen. Inventur kennt „beim Labor, liegt aber hier“. „📘 Handbuch“ unter „Mehr …“. Sicherheitsnetz: eine zurückgenommene Übergabe, die LabelKit doch übernommen hat, wird gelb gemeldet und die Probe nicht entsorgt; solange eine Übergabe offen ist, bleiben die Texte fest.'],

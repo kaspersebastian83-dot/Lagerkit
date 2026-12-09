@@ -13,12 +13,13 @@ Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „En
 
 ## 0.5.0 (09.12.2026) – Aussehen wie LabelKit
 
-Wunsch Dr. S: LabelKit in LagerKit wiedererkennen. Aufbau, Größen und Bausteine wie LabelKit 5.x, die Farbe bleibt LagerKit-Grün
-(Rückstellproben gehen nicht ans Labor – die eigene Farbe zeigt, in welcher App man ist):
+Wunsch Dr. S: LabelKit in LagerKit wiedererkennen. Aufbau, Größen und Bausteine wie LabelKit 5.x, dazu auf Entscheidung Dr. S
+(09.12.2026) auch das **Blau von LabelKit** (#5469b8, auch Symbol und Manifest; `tests/dateien.cjs` lässt diese eine doppelte Farbe zu).
+Grün bleibt nur für die Lager-Angaben („Aufbewahren bis“, „Regalplatz“, „neue Proben: Regalplatz …“, Block „Lager“):
 
 - **Kopfband** dunkel wie die Spektron-Leiste in LabelKit: „Alle Projekte“ und „Lager-Übersicht“ als Symbol, Marke „LagerKit“, das Projekt groß
   (darunter die Ortstermine), „Du bist“ rechts.
-- **Kacheln** der Probenarten wie LabelKit: eine Zeile, grüne Zahl „n erfasst“, gelb „n unvollständig“, Rand grün sobald es Proben gibt.
+- **Kacheln** der Probenarten wie LabelKit: eine Zeile, grüne Zahl „n erfasst“, gelb „n unvollständig“, blauer Rand sobald es Proben gibt.
 - **Artkarte**: Titel und Reihenfolge in einer Zeile, Hilfe „📘 Probenbezeichnung“ (AidKit), Frist darunter klein; Tabelle mit Rahmen,
   Kopf ohne Großbuchstaben, ruhige Felder (Rahmen erst beim Überfahren), gewählte Zeile mit Balken links.
 - **Fußleiste** wie LabelKit („••• Mehr …“). Bis 1440 px schmalere Ränder, weil LagerKit zwei Lager-Spalten mehr hat.
