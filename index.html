@@ -3111,7 +3111,7 @@ function laborHinweise(lz, heute) {
 /** Kurztext des Stands für Marke, Karte und Übersicht: „in LabelKit · Probe 14“, „beim Labor · Probe 14 · Auftrag 2“ … */
 function laborText(e) {
   if (!e) return '';
-  const teil = e.art === 'teil' ? 'Teil ' : '', wo = e.nachNr ? ' · Projekt ' + e.nachNr : '', pr = e.nr ? ' · Probe ' + e.nr : '';
+  const teil = e.art === 'teil' ? 'Teil ' : '', wo = e.nachNr ? ' · Projekt ' + e.nachNr : '', pr = e.nr ? ' · Probe ' + (/^A\d+$/.test(e.probe || '') ? e.probe : e.nr) : '';   // 0.5.1: eigene Asbest-Nummern „Probe A1“
   const auf = e.auftrag && /^a(\d+)$/.test(e.auftrag) ? ' · Auftrag ' + e.auftrag.slice(1) : '';
   switch (e.stand) {
     case 'offen': return teil + 'soll ans Labor' + wo;
@@ -3162,14 +3162,14 @@ function asbestGefunden(werte) {
   const a = (werte || []).filter(w => w && typeof w.p === 'string' && typeof w.r === 'string' && ASBEST.test(w.p) && !/^[-–—]?$/.test(w.r.trim()));
   return a.some(w => (POSITIV.test(w.r.trim()) && !NEGATIV.test(w.r.trim())) || gehaltPositiv(w));
 }
-/** _Ergebnisse.json (Text) → Set der LabelKit-Proben „P4“ mit Asbest nachgewiesen; unlesbar/fremd → leeres Set */
+/** _Ergebnisse.json (Text) → Set der LabelKit-Proben „P4“/„A4“ mit Asbest nachgewiesen; unlesbar/fremd → leeres Set */
 function asbestProben(text) {
   const aus = new Set(); let o;
   try { o = JSON.parse(text); } catch (e) { return aus; }
   if (!o || o.format !== 'spektron-ergebnisse' || o.version !== 1 || !Array.isArray(o.berichte)) return aus;
   const je = new Map();
   for (const b of o.berichte) for (const s of (b && b.proben) || []) {
-    const l = String(s && s.label || '').toUpperCase(); if (!/^P\d+$/.test(l)) continue;
+    const l = String(s && s.label || '').toUpperCase(); if (!/^[PA]\d+$/.test(l)) continue;
     je.set(l, (je.get(l) || []).concat(s.werte || []));
   }
   for (const [l, w] of je) if (asbestGefunden(w)) aus.add(l);
@@ -3181,7 +3181,7 @@ function ergebnisProben(text) {
   try { o = JSON.parse(text); } catch (e) { return aus; }
   if (!o || o.format !== 'spektron-ergebnisse' || o.version !== 1 || !Array.isArray(o.berichte)) return aus;
   for (const b of o.berichte) for (const s of (b && b.proben) || []) {
-    const l = String(s && s.label || '').toUpperCase(); if (!/^P\d+$/.test(l)) continue;
+    const l = String(s && s.label || '').toUpperCase(); if (!/^[PA]\d+$/.test(l)) continue;
     if ((s.werte || []).some(w => w && typeof w.r === 'string' && w.r.trim() && !/^[-–—]$/.test(w.r.trim()))) aus.add(l);
   }
   return aus;
@@ -3225,15 +3225,17 @@ function laborproben(lk) {
       } else {
         was = 'Brandgeruch-Probe' + (t2(p.z1) ? ' · ' + t2(p.z1) : ''); ort = t2(p.z2) || t2(lk.brandgeruchOrt); attribute = ''; artLager = 'Brandgeruch-Probe';
       }
-      const titel = bg ? 'Brandgeruch-Probe ' + nr : 'Probe ' + nr;
-      aus.push({ liste, id: p.id, nr, label: bg ? 'B' + nr : 'P' + nr, art, storniert: !!p.storniert, was, ort, attribute,
+      // ab 0.5.1: eigene Asbest-Nummern A1, A2 … (LabelKit 5.12.0, asbestNummern "A"); sonst P wie bisher
+      const pfx = bg ? 'B' : (liste === 'asbestProben' && lk.asbestNummern === 'A' ? 'A' : 'P');
+      const titel = bg ? 'Brandgeruch-Probe ' + nr : 'Probe ' + (pfx === 'A' ? 'A' : '') + nr;
+      aus.push({ liste, id: p.id, nr, label: pfx + nr, art, storniert: !!p.storniert, was, ort, attribute,
         probenahme: bg ? lkDatum(lk.brandgeruchDatum) : lkDatum(p.datum), matrix: t2(p.matrix), artLager, titel,
-        ausLager: bg ? null : ausLagerVon(p), auftrag: !bg && A ? (A.von(p) || '') : '', fest: !!(p.nrFest && LK_UEBERGABE.has(String(p.nrFest.anlass || ''))),
+        ausLager: bg ? null : ausLagerVon(p), auftrag: !bg && A ? (A.von(p, liste) || '') : '', fest: !!(p.nrFest && LK_UEBERGABE.has(String(p.nrFest.anlass || ''))),
         festSonst: !!(p.nrFest && !LK_UEBERGABE.has(String(p.nrFest.anlass || ''))),   // 0.3.1 (F5)
         roh: { z1: t2(p.z1), z3: t2(p.z3), z4: t2(p.z4), zustand: t2(p.zustand), matrix: t2(p.matrix), cm2: t2(p.cm2) } });   // 0.4.0: Einzelfelder für die Kacheln   // 0.3.1 (F5): fest, aber nicht bei einer Übergabe (z. B. Etiketten)
     }
   }
-  return aus.sort((a, b) => (a.liste === 'brandgeruchProben') - (b.liste === 'brandgeruchProben') || a.nr - b.nr);
+  return aus.sort((a, b) => (a.liste === 'brandgeruchProben') - (b.liste === 'brandgeruchProben') || (a.label[0] === 'A') - (b.label[0] === 'A') || a.nr - b.nr);
 }
 /** Gibt es in der LabelKit-Datei schon festgehaltene Laboraufträge (ab dem zweiten)? Dann zählt „beim Labor“ nur über die Kennung. */
 function lkAuftraegeBekannt(lk) {
@@ -3725,9 +3727,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.1';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.5.1', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben als A1, A2 …, zeigt LagerKit sie auch so („Probe A1“) und erkennt Ergebnisse aus ResultKit unter „A1“. Laboraufträge mit A-Nummern werden gelesen (laborauftraege.js wie Projektzentrale 1.69.1). Ohne A-Nummern alles wie bisher.'],
   ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Farbe wie LabelKit (Blau); Grün nur noch für die Lager-Angaben. Bedienung und Dateien unverändert.'],
   ['0.4.0', '09.12.2026', 'Rückstellproben erfassen wie in LabelKit: Kacheln je Probenart (PAK, Chlorid, Asbest, Brandgeruch, Sonstige) mit denselben Spalten und Auswahllisten, „+ Probe“, „+ 5“, „Vorbelegung …“, „Für alle Proben gleich“ und die Geführte Eingabe (Strg+Shift+E) – dazu hinten grün die Lagerangaben (Aufbewahren bis, Regalplatz; Behälter, Notiz, Verdacht in Karte und Geführter Eingabe). Was, Attribute und Art entstehen aus den Feldern wie bei „Aus Laborproben übernehmen“; Etikett, Übersicht und Projektzentrale bleiben, wie sie sind. Bisherige Proben stehen unter „Sonstige Proben“ und werden nicht umgeschrieben.'],
   ['0.3.1', '03.12.2026', 'Mehrere Ortstermine: Eine neue Rückstellprobe bekommt als Probenahme den neuesten Ortstermin bis heute (wie in LabelKit) – vorher immer den ersten; oben stehen alle Termine. Vorhandene Proben behalten ihr Datum. Gelbe Zeile, wenn eine ans Labor gegebene Probe seit mehr als 14 Tagen in LabelKit übernommen ist, aber noch ohne Laborauftrag. „in LabelKit · Probe 1 – Laborauftrag gespeichert?“, wenn LagerKit nicht erkennen kann, ob sie schon beim Labor ist. Bei 1366 px Breite sind Regalplatz, „Von“ und „Art“ in der Liste wieder ganz lesbar.'],
@@ -4439,7 +4442,8 @@ function lkAbgleichen(P) {
     const l = nach.get(K.quelleKey(p.quelle)); if (!l) continue;
     const neu = { was: l.was, ort: l.ort, attribute: l.attribute, probenahme: l.probenahme };
     const erf = p.erfassung ? K.erfAusLabelKit(l) : null;   // 0.4.0: Einzelfelder der Kachel nur, wenn schon da (Anzeige)
-    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr || (erf && JSON.stringify(erf) !== JSON.stringify(p.erfassung))) { Object.assign(p, neu); if (erf) p.erfassung = erf; p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
+    // 0.5.1: auch wenn sich nur die Vorsilbe ändert (P1 → A1, eigene Asbest-Nummern) – asbestP/kurzProbe suchen über das Label
+    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr || (p.quelle.label && p.quelle.label !== l.label) || (erf && JSON.stringify(erf) !== JSON.stringify(p.erfassung))) { Object.assign(p, neu); if (erf) p.erfassung = erf; p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
   }
 }
 const sichtbar = P => K.da(P.proben).sort((a, b) => a.nr - b.nr);

@@ -11,6 +11,12 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.5.1 (15.12.2026) – eigene Asbest-Nummern A1, A2 …
+
+LabelKit (ab 5.12.0) kann die Asbestproben eines Projekts in einem eigenen Kreis führen (`asbestNummern: "A"` oben in der Datei, Aufträge mit
+`asbest: […]`). LagerKit zeigt sie dann als „Probe A1“ (Label `A1`), sortiert P vor A und erkennt ResultKit-Labels `A1`. `laborauftraege.js`
+byte-gleich mit Projektzentrale 1.69.1. Eine schon als „P1“ übernommene Rückstellprobe heißt nach dem Öffnen „A1“, Labor-Texte nennen „Probe A1“. Tests: `node tests/kern-asbest-a.cjs`, `node tests/browser-051.cjs`. Ohne das Feld alles wie bisher.
+
 ## 0.5.0 (09.12.2026) – Aussehen wie LabelKit
 
 Wunsch Dr. S: LabelKit in LagerKit wiedererkennen. Aufbau, Größen und Bausteine wie LabelKit 5.x, dazu auf Entscheidung Dr. S
