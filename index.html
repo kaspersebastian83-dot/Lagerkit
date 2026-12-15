@@ -3111,7 +3111,7 @@ function laborHinweise(lz, heute) {
 /** Kurztext des Stands für Marke, Karte und Übersicht: „in LabelKit · Probe 14“, „beim Labor · Probe 14 · Auftrag 2“ … */
 function laborText(e) {
   if (!e) return '';
-  const teil = e.art === 'teil' ? 'Teil ' : '', wo = e.nachNr ? ' · Projekt ' + e.nachNr : '', pr = e.nr ? ' · Probe ' + e.nr : '';
+  const teil = e.art === 'teil' ? 'Teil ' : '', wo = e.nachNr ? ' · Projekt ' + e.nachNr : '', pr = e.nr ? ' · Probe ' + (/^A\d+$/.test(e.probe || '') ? e.probe : e.nr) : '';   // 0.5.1: eigene Asbest-Nummern „Probe A1“
   const auf = e.auftrag && /^a(\d+)$/.test(e.auftrag) ? ' · Auftrag ' + e.auftrag.slice(1) : '';
   switch (e.stand) {
     case 'offen': return teil + 'soll ans Labor' + wo;
@@ -4442,7 +4442,8 @@ function lkAbgleichen(P) {
     const l = nach.get(K.quelleKey(p.quelle)); if (!l) continue;
     const neu = { was: l.was, ort: l.ort, attribute: l.attribute, probenahme: l.probenahme };
     const erf = p.erfassung ? K.erfAusLabelKit(l) : null;   // 0.4.0: Einzelfelder der Kachel nur, wenn schon da (Anzeige)
-    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr || (erf && JSON.stringify(erf) !== JSON.stringify(p.erfassung))) { Object.assign(p, neu); if (erf) p.erfassung = erf; p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
+    // 0.5.1: auch wenn sich nur die Vorsilbe ändert (P1 → A1, eigene Asbest-Nummern) – asbestP/kurzProbe suchen über das Label
+    if (Object.keys(neu).some(k => (p[k] || '') !== (neu[k] || '')) || p.quelle.nr !== l.nr || (p.quelle.label && p.quelle.label !== l.label) || (erf && JSON.stringify(erf) !== JSON.stringify(p.erfassung))) { Object.assign(p, neu); if (erf) p.erfassung = erf; p.quelle = Object.assign({}, p.quelle, { nr: l.nr, label: l.label, titel: l.titel }); geaendert(p, true); }
   }
 }
 const sichtbar = P => K.da(P.proben).sort((a, b) => a.nr - b.nr);

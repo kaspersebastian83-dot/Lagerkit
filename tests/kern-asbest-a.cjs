@@ -31,4 +31,9 @@ t('ResultKit-Ergebnisse: Labels „A1“ zählen (Asbest gefunden, Ergebnis da)'
   assert.deepEqual([...K.ergebnisProben(ERG(['a3'], 'nicht nachgewiesen'))], ['A3']);
   assert.deepEqual([...K.ergebnisProben(ERG(['B1', 'X2'], 'nicht nachgewiesen'))], []);
 });
+t('Labor-Text nennt „Probe A1“ (Codex PR #7), P-Proben weiter „Probe 1“', () => {
+  assert.equal(K.laborText({ stand: 'labor', nr: 1, probe: 'A1', auftrag: 'a2' }), 'beim Labor · Probe A1 · Auftrag 2');
+  assert.equal(K.laborText({ stand: 'labor', nr: 1, probe: 'P1', auftrag: 'a2' }), 'beim Labor · Probe 1 · Auftrag 2');
+  assert.equal(K.laborText({ stand: 'ergebnis', nr: 3, probe: 'A3' }), 'Ergebnis da · Probe A3');
+});
 console.log(`LagerKit eigene Asbest-Nummern: ${n} Fälle bestanden.`);

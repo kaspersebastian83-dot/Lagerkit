@@ -92,6 +92,10 @@ jobs:
           LANG: C.UTF-8
           LAGERKIT_ALT_PFLICHT: '1'
           LAGERKIT_BILDER: bilder
+      - name: 0.5.1 – eigene Asbest-Nummern (Quelle P1 → A1, Asbest nachgewiesen aus ResultKit A1)
+        run: node tests/browser-051.cjs
+        env:
+          LANG: C.UTF-8
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
