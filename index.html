@@ -3157,7 +3157,8 @@ const ASBEST = /asbest|chrysotil|amosit|krokydolith|tremolit|aktinolith|anthophy
 const POSITIV = /nachgewiesen|positiv|enthalten|gefunden|^ja$|chrysotil|amosit|krokydolith|tremolit|aktinolith|anthophyllit/i;
 const NEGATIV = /nicht|kein|negativ|n\.\s*n\.|^<|unter/i;
 const GEHALT = /^asbestgehalt\b/i;
-const gehaltPositiv = w => GEHALT.test(w.p.trim()) && /\d/.test(w.r) && !/^\s*</.test(w.r) && !NEGATIV.test(w.r.trim());
+const NULLGEHALT = /^0+(?:[.,]0+)?\s*%?$/;   // „0 %“ ist kein Nachweis (Dr. S, 28.12.2026)
+const gehaltPositiv = w => GEHALT.test(w.p.trim()) && /\d/.test(w.r) && !/^\s*</.test(w.r) && !NEGATIV.test(w.r.trim()) && !NULLGEHALT.test(w.r.trim());
 function asbestGefunden(werte) {
   const a = (werte || []).filter(w => w && typeof w.p === 'string' && typeof w.r === 'string' && ASBEST.test(w.p) && !/^[-–—]?$/.test(w.r.trim()));
   return a.some(w => (POSITIV.test(w.r.trim()) && !NEGATIV.test(w.r.trim())) || gehaltPositiv(w));
@@ -3727,9 +3728,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.5.2';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.5.2', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['0.5.1', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben als A1, A2 …, zeigt LagerKit sie auch so („Probe A1“) und erkennt Ergebnisse aus ResultKit unter „A1“. Laboraufträge mit A-Nummern werden gelesen (laborauftraege.js wie Projektzentrale 1.69.1). Ohne A-Nummern alles wie bisher.'],
   ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Farbe wie LabelKit (Blau); Grün nur noch für die Lager-Angaben. Bedienung und Dateien unverändert.'],
   ['0.4.0', '09.12.2026', 'Rückstellproben erfassen wie in LabelKit: Kacheln je Probenart (PAK, Chlorid, Asbest, Brandgeruch, Sonstige) mit denselben Spalten und Auswahllisten, „+ Probe“, „+ 5“, „Vorbelegung …“, „Für alle Proben gleich“ und die Geführte Eingabe (Strg+Shift+E) – dazu hinten grün die Lagerangaben (Aufbewahren bis, Regalplatz; Behälter, Notiz, Verdacht in Karte und Geführter Eingabe). Was, Attribute und Art entstehen aus den Feldern wie bei „Aus Laborproben übernehmen“; Etikett, Übersicht und Projektzentrale bleiben, wie sie sind. Bisherige Proben stehen unter „Sonstige Proben“ und werden nicht umgeschrieben.'],

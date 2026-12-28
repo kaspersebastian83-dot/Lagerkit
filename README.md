@@ -11,6 +11,11 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.5.2 (28.12.2026) – Asbestgehalt „0 %“ ist kein Nachweis
+
+Entscheidung Dr. S: Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.
+Test: `node tests/kern.cjs`.
+
 ## 0.5.1 (15.12.2026) – eigene Asbest-Nummern A1, A2 …
 
 LabelKit (ab 5.12.0) kann die Asbestproben eines Projekts in einem eigenen Kreis führen (`asbestNummern: "A"` oben in der Datei, Aufträge mit
