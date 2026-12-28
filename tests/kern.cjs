@@ -210,6 +210,9 @@ t('Laborproben aus LabelKit, Asbest aus ResultKit', () => {
   assert.deepEqual([p4.was, p4.ort, p4.attribute, p4.probenahme, p4.artLager], ['Fliesenkleber', 'Haus A, EG Bad, Boden', 'fest gebunden', '2026-11-18', 'Materialprobe']);
   assert.equal(l.find(x => x.nr === 6).storniert, true);
   assert.deepEqual([...K.asbestProben(JSON.stringify(D.ERGEBNISSE))], ['P4'], 'P5 „kein Asbest nachgewiesen“, „< 0,1 %“ zählt nicht');
+  const g = (r, art) => K.asbestGefunden([{ p: 'Asbestgehalt', r, u: '%' }, ...(art ? [{ p: 'Asbestart', r: art, u: '' }] : [])]);
+  assert.deepEqual(['0', '0 %', '0,0', '0,01', '> 0'].map(r => g(r)), [false, false, false, true, true], '„0 %“ ist kein Nachweis');
+  assert.equal(g('0', 'Chrysotil'), true, 'genannte Asbestart zählt');
   assert.equal(K.asbestProben('kaputt').size, 0);
 });
 
