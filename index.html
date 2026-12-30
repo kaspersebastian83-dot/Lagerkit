@@ -288,6 +288,7 @@ dialog::backdrop{background:rgba(23,34,44,.45)}
 .startfeld button[aria-pressed="true"]{background:var(--sp-app-dunkel);color:#fff;border-color:var(--sp-app-dunkel);font-weight:700}
 .druckinfo{background:var(--sp-panel2);border:1px solid var(--sp-line);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.5}
 .deckel{background:var(--gelb-bg);border:1px solid var(--gelb-rand);color:var(--gelb-text);border-radius:10px;padding:10px 14px;font-weight:700}
+.zukunft{display:block;max-width:180px;margin-top:3px;color:#7a3f12;font-size:12.5px;font-weight:600;line-height:1.25;white-space:normal}.gf-felder .zukunft{max-width:none}
 .zu-lang{color:#7a3f12;font-size:13.5px}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:60;background:#17222c;color:#fff;border-radius:12px;padding:12px 18px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:14px;align-items:center;max-width:min(92vw,760px)}
 .toast.gut{background:#1f5a37}.toast.schlecht{background:#8c2d22}
@@ -3730,9 +3731,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.5.3';
+const APP_VERSION = '0.6.0';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.6.0', '30.12.2026', 'Lange Angaben zu Raum/Ort stehen auf dem Etikett in zwei Zeilen statt mit „…“ abgeschnitten. Neue Projektordner und Regalplätze von anderen PCs erscheinen von selbst, sobald das LagerKit-Fenster wieder vorn ist – ohne Neuladen. Liegt eine Probenahme in der Zukunft, fragt LagerKit nach, ob das Datum stimmt; drucken geht trotzdem.'],
   ['0.5.3', '30.12.2026', 'Durchgang mit vielen kleinen Fehlern: Enter in einem Eingabefeld speichert jetzt (vorher wurde der Dialog abgebrochen). Beim Aufräumtag bleiben nicht gespeicherte Zeilen stehen, ein Doppelklick legt nichts doppelt an. „Entsorgt“ bleibt in der Übersicht stehen, auch wenn LagerKit gerade nachliest. Wer schnell das Projekt wechselt, sieht immer das zuletzt gewählte. Eine als „nicht gefunden“ eingetragene Probe gilt nach dem Einräumen wieder als gefunden. Ein Scan verstellt keine Auswahlliste mehr, ein halb getipptes Datum wird nicht gespeichert, Hinweise stehen vor dem offenen Dialog. „Verlängern“ geht nur nach hinten. Gibt es eine gedruckte Nummer doppelt, steht das oben im Projekt.'],
   ['0.5.2', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['0.5.1', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben als A1, A2 …, zeigt LagerKit sie auch so („Probe A1“) und erkennt Ergebnisse aus ResultKit unter „A1“. Laboraufträge mit A-Nummern werden gelesen (laborauftraege.js wie Projektzentrale 1.69.1). Ohne A-Nummern alles wie bisher.'],
@@ -4035,13 +4037,48 @@ function nacheinander(schluessel, fn) {
 }
 
 /* ---------- Projekte im Archiv ---------- */
-async function projektOrdner() {
-  if (S.ordner) return S.ordner;
+async function projektOrdner(frisch) {
+  if (S.ordner && !frisch) return S.ordner;
   const aus = [];
   for await (const h of S.archiv.values()) if (h.kind === 'directory' && K.PROJ_RE.test(h.name.normalize('NFC'))) aus.push(h.name);
   aus.sort((a, b) => b.localeCompare(a, 'de', { numeric: true }));
-  return (S.ordner = aus);
+  const neu = !S.ordner || S.ordner.join('\n') !== aus.join('\n');
+  S.ordner = aus;
+  if (neu) { const dl = $('dlProjekte'); if (dl) dl.innerHTML = ordnerOptionen(); if (ordnerNeu) ordnerNeu(); }
+  return aus;
 }
+const ordnerOptionen = () => (S.ordner || []).slice(0, 400).map(n => `<option value="${esc(n)}">`).join('');
+let ordnerNeu = null;   // offener Dialog mit Projektliste: zeichnet sie neu, wenn ein Ordner dazugekommen ist
+/** Ordnerliste neu lesen; klappt das nicht, gilt die bisherige */
+const ordnerFrisch = () => projektOrdner(true).catch(() => S.ordner || []);
+/** Regalplätze und Einstellungen nachlesen (0.6.0) – ein anderer PC kann etwas angelegt haben. Nicht lesbar: der bisherige Stand bleibt. → true, wenn neu */
+async function einstNachlesen() {
+  if (!S.lk || !S.einst || S.einstFehler) return false;
+  const neu = await nacheinander('einst', async () => {
+    let j = null; try { j = K.dateiLesen('einst', await leseText(S.lk, DATEI.einst)); } catch (e) { return false; }
+    if (!j || j.kaputt || JSON.stringify(j) === JSON.stringify(S.einst)) return false;
+    S.einst = j; return true;
+  });
+  if (neu) plaetzeNeu();
+  return neu;
+}
+/** Neue Regalplätze zeigen, ohne eine angefangene Eingabe zu stören: Auswahllisten ergänzen; ganz neu zeichnen nur, wenn gerade niemand tippt */
+function plaetzeNeu() {
+  document.querySelectorAll('#aufrPlatz,select[data-feld="platz"],#dlg select[name="platz"]').forEach(s => { s.innerHTML = platzOptionen(s.value, true); });
+  const m = $('main'), a = document.activeElement;
+  if ((a && m.contains(a) && a.matches('input,select,textarea')) || [...m.querySelectorAll('input[type=text],input[type=search],textarea')].some(x => x.value !== x.defaultValue)) return;
+  neuZeichnen();
+}
+// Fenster wieder vorn (z. B. zurück aus der Projektzentrale): nachlesen, was andere PCs oder Apps inzwischen angelegt haben
+let nachleseAm = 0;
+function nachlesen() {
+  if (document.visibilityState !== 'visible' || !S.lk || !S.einst || Date.now() - nachleseAm < 1500) return;
+  nachleseAm = Date.now();
+  einstNachlesen().catch(() => {});
+  if (S.ansicht === 'aufraeumen' || (ordnerNeu && $('dlg').open)) ordnerFrisch();
+}
+document.addEventListener('visibilitychange', nachlesen);
+window.addEventListener('focus', nachlesen);
 /** Übergabe (BüroKit-Aufgaben), „Asbest nachgewiesen“ (ResultKit), Projektdaten, LabelKit-Proben – alles nur gelesen */
 async function projektInfo(dir, mitLabelKit) {
   const info = { uebergabe: '', asbest: new Set(), ergebnis: new Set(), pj: {}, lk: [], lkDatei: '', lkFehler: '', lkMehrere: false, fehler: [] };
@@ -4135,8 +4172,8 @@ async function neuEinlesen(alle) {
   const lauf = S.lauf = { fertig: 0, gesamt: 0, alle, stop: false, fehler: [] };
   fussZeichnen();
   try {
-    S.ordner = null;
-    const namen = alle ? await projektOrdner() : (S.index.projekte || []).map(e => e.ordner);
+    await einstNachlesen();
+    const namen = alle ? await projektOrdner(true) : (S.index.projekte || []).map(e => e.ordner);
     lauf.gesamt = namen.length; fussZeichnen();
     // ab: Stand beim Lesen je Projekt – wurde es danach hier geändert (z. B. „entsorgt“ eingetragen), gilt der neuere Eintrag, nicht der gelesene
     const eintraege = [], start = indexTakt, ab = new Map(), seit = (x, takt) => (indexNeu.get(x.id) || 0) > takt;
@@ -4495,6 +4532,16 @@ function luecken(p) {
   if (!K.frist(p, ctxPr(p)).bis) l.push('Aufbewahren bis');
   return l;
 }
+/** Probenahme in der Zukunft: meist ein Tippfehler beim Jahr – nur ein Hinweis, gedruckt werden darf trotzdem (0.6.0) */
+const inZukunft = d => K.gueltig(d) && d > heute();
+const ZUKUNFT_TEXT = 'Liegt in der Zukunft – stimmt das Datum?';
+const zukunftHtml = d => inZukunft(d) ? `<span class="zukunft" role="status">${ZUKUNFT_TEXT}</span>` : '';
+/** Hinweis unter einem Datumsfeld nachziehen, ohne das Feld zu ersetzen */
+function zukunftZeigen(feld, fertig) {
+  const alt = feld.parentElement.querySelector('.zukunft'), da = !feld.disabled && (fertig || /\d{4}\s*$/.test(feld.value)) && inZukunft(K.ausDe(feld.value));
+  if (alt && !da) alt.remove(); else if (!alt && da) feld.insertAdjacentHTML('afterend', zukunftHtml(K.ausDe(feld.value)));
+}
+for (const art of ['input', 'change']) document.addEventListener(art, e => { if (e.target.matches('#dlg [data-feld="probenahme"],#dlg [name="probenahme"],#dlg [name="datum"],[data-af="datum"]')) zukunftZeigen(e.target, art === 'change'); });
 function geaendert(p, still) {
   p.geaendert = jetzt();
   if (!S.p || S.p.nurLesen) return;
@@ -4865,7 +4912,10 @@ function zeileFrisch(p) {
 }
 function lueckenHtml() {
   const gaps = sichtbar(S.p).filter(p => !p.storniert && !K.entsorgt(p)).map(p => ({ p, l: luecken(p) })).filter(x => x.l.length);
-  return gaps.length ? `<div class="meldung gelb" id="luecken" style="border-radius:0;border-width:0 0 1px">${gaps.map(x => `<span style="flex:1 1 100%">R${x.p.nr}${K.erfArt(x.p) !== S.p.tab ? ' (' + K.ERF_TITEL[K.erfArt(x.p)] + ')' : ''}: ${x.l.map(l => '„' + l + '“').join(', ')} fehlt noch – ohne diese Angabe gibt es kein Etikett.</span>`).join('')}</div>` : '<div id="luecken" hidden></div>';
+  const spaeter = new Map();
+  sichtbar(S.p).filter(p => !p.storniert && !K.entsorgt(p) && !p.probenahmeUnbekannt && inZukunft(p.probenahme)).forEach(p => spaeter.set(p.probenahme, (spaeter.get(p.probenahme) || []).concat('R' + p.nr)));
+  const zukunft = [...spaeter].map(([d, r]) => `<span style="flex:1 1 100%">${r.join(', ')}: Probenahme ${de(d)} liegt in der Zukunft – stimmt das Datum?</span>`).join('');
+  return gaps.length || zukunft ? `<div class="meldung gelb" id="luecken" style="border-radius:0;border-width:0 0 1px">${zukunft}${gaps.map(x => `<span style="flex:1 1 100%">R${x.p.nr}${K.erfArt(x.p) !== S.p.tab ? ' (' + K.ERF_TITEL[K.erfArt(x.p)] + ')' : ''}: ${x.l.map(l => '„' + l + '“').join(', ')} fehlt noch – ohne diese Angabe gibt es kein Etikett.</span>`).join('')}</div>` : '<div id="luecken" hidden></div>';
 }
 async function projektAktion(a, d, b, ziel) {
   const P = S.p; if (!P) return;
@@ -4938,7 +4988,7 @@ function vorbelegungDialog() {
   dlgOeffnen('Vorbelegung – ' + esc(K.ERF_TITEL[tab]), `<p class="leise" style="margin-top:0">Mehrere Proben auf einmal anlegen oder leere Angaben der vorhandenen ergänzen. Gilt auch für „+ Probe“ und die Geführte Eingabe, solange das Projekt offen ist.</p>
     <div class="felder" style="display:flex;flex-wrap:wrap;gap:10px 14px">
       <label class="f">Anzahl neuer Proben<input type="number" name="anzahl" value="5" min="0" max="96" style="width:90px"></label>
-      <label class="f">Probenahme<input type="text" name="probenahme" value="${esc(de(vb.probenahme))}" placeholder="TT.MM.JJJJ" style="width:130px"></label>
+      <label class="f">Probenahme<input type="text" name="probenahme" value="${esc(de(vb.probenahme))}" placeholder="TT.MM.JJJJ" style="width:130px">${zukunftHtml(vb.probenahme)}</label>
       <label class="f">Von<input type="text" name="von" value="${esc(vb.von)}" list="dlKuerzel" style="width:90px"></label>
       ${artFeld}
     </div>
@@ -4994,7 +5044,7 @@ function gfInhalt(p) {
   return `<div class="gf-kopf"><span class="mono gf-nr">R${p.nr}</span><span class="leise">${i + 1} / ${liste.length}${S.gf.neu.includes(p.id) ? ' · neu' : ''} · Enter = weiter · Esc = beenden</span></div>
     ${p.quelle ? `<p class="leise" style="margin:4px 0">Rest von ${esc(p.quelle.titel || '')} – Texte kommen aus LabelKit und werden dort geändert.</p>` : ''}
     <div class="gf-felder">
-      ${lab('Probenahme', lk ? `<div class="ro">${esc(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme))}</div>` : `<input type="text" data-feld="probenahme" data-id="${esc(p.id)}" value="${esc(p.probenahmeUnbekannt ? '' : de(p.probenahme))}" placeholder="TT.MM.JJJJ" class="${gelb('Probenahme')}"${p.probenahmeUnbekannt ? ' disabled' : ''}><label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`)}
+      ${lab('Probenahme', lk ? `<div class="ro">${esc(p.probenahmeUnbekannt ? 'unbekannt' : de(p.probenahme))}</div>` : `<input type="text" data-feld="probenahme" data-id="${esc(p.id)}" value="${esc(p.probenahmeUnbekannt ? '' : de(p.probenahme))}" placeholder="TT.MM.JJJJ" class="${gelb('Probenahme')}"${p.probenahmeUnbekannt ? ' disabled' : ''}>${p.probenahmeUnbekannt ? '' : zukunftHtml(p.probenahme)}<label class="unbek"><input type="checkbox" data-feld="unbekannt" data-id="${esc(p.id)}"${p.probenahmeUnbekannt ? ' checked' : ''}> unbekannt</label>`)}
       ${lab('Von', `<input type="text" data-feld="von" data-id="${esc(p.id)}" value="${esc(p.von)}" list="dlKuerzel">`)}
       ${felder}
     </div>
@@ -5021,6 +5071,8 @@ function gfZeichnen() {
 function gfStand() {
   if (!S.gf) return; const p = probeVon(S.gf.id); if (!p) return;
   const f = K.frist(p, ctxPr(p)), el = $('gfFrist'); if (el) el.innerHTML = `${f.bis ? 'mind. ' + de(f.bis) : '–'} <span class="leise">· ${esc(K.fristText(f))}</span>`;
+  const pn = $('dlgInhalt').querySelector('[data-feld="probenahme"]');   // „unbekannt“: Feld leer und zu, wie in der Tabelle
+  if (pn && pn.disabled !== !!p.probenahmeUnbekannt) { pn.disabled = !!p.probenahmeUnbekannt; if (pn.disabled) pn.value = ''; zukunftZeigen(pn, true); }
   const l = luecken(p), map = { was: 'Was', ort: 'Raum/Ort', probenahme: 'Probenahme', platz: 'Regalplatz' };
   $('dlgInhalt').querySelectorAll('[data-feld]').forEach(x => { const k = map[x.dataset.feld]; if (k) x.classList.toggle('luecke', l.includes(k)); });
 }
@@ -5189,7 +5241,8 @@ async function ansLaborDialog(p) {
   if (grund) { toast(esc(grund), 'schlecht'); return; }
   const fehlt = luecken(p).filter(l => l === 'Was' || l === 'Raum/Ort');
   if (fehlt.length) { toast('Erst ' + fehlt.map(l => '„' + l + '“').join(' und ') + ' ausfüllen – LabelKit übernimmt diese Angaben.', 'schlecht'); return; }
-  const namen = (await projektOrdner()).filter(n => n !== P.name && K.projektNr(n) && !K.vorSpektron(n));
+  const passend = l => l.filter(n => n !== P.name && K.projektNr(n) && !K.vorSpektron(n));
+  let namen = passend(await projektOrdner());
   const sp = K.sperre(p);
   dlgOeffnen('Ans Labor geben – R' + p.nr + (p.was ? ' · ' + esc(p.was) : ''), `
     <p class="leise" id="alAlter">${esc(K.alterText(p, heute()))}${p.ort ? ' · ' + esc(p.ort) : ''}</p>
@@ -5199,7 +5252,7 @@ async function ansLaborDialog(p) {
       <label><input type="radio" name="art" value="teil"> Teil ans Labor, Rest bleibt im Regal</label></fieldset>
     <fieldset class="wahl"><legend>Für welches Projekt?</legend>
       <label><input type="radio" name="ziel" value="hier" checked> in diesem Projekt (${esc(P.nr)})</label>
-      <label><input type="radio" name="ziel" value="anderes"${namen.length ? '' : ' disabled'}> in einem anderen Projekt …${namen.length ? '' : ' <span class="leise">(kein anderes Spektron-Projekt)</span>'}</label>
+      <label><input type="radio" name="ziel" value="anderes"${namen.length ? '' : ' disabled'}> in einem anderen Projekt …<span class="leise" id="alKeins"${namen.length ? ' hidden' : ''}> (kein anderes Spektron-Projekt)</span></label>
       <div id="alZiel" hidden style="margin:6px 0 0 26px"><input type="search" id="alSuche" placeholder="Nummer oder Ort, z. B. 26.1001" style="width:100%" aria-label="anderes Projekt suchen">
         <select name="nach" id="alNach" size="6" style="width:100%;margin-top:4px" aria-label="anderes Projekt"></select>
         <div class="leise" style="font-size:13px">Nur Spektron-Projekte (ab 26.0560), deren Ordner es schon gibt. Die Probe bleibt in diesem Projekt – mit Nummer, Platz und Etikett.</div></div></fieldset>
@@ -5221,6 +5274,9 @@ async function ansLaborDialog(p) {
   $('dlgInhalt').querySelectorAll('input[name="art"]').forEach(x => x.addEventListener('change', etikett));
   $('dlgInhalt').querySelectorAll('input[name="ziel"]').forEach(x => x.addEventListener('change', () => { $('alZiel').hidden = !$('dlgInhalt').querySelector('input[name="ziel"][value="anderes"]').checked; if (!$('alZiel').hidden) { liste(); $('alSuche').focus(); } }));
   $('alSuche').addEventListener('input', liste);
+  const feld = $('alNach');
+  ordnerNeu = () => { if ($('alNach') !== feld) return; namen = passend(S.ordner); liste(); $('alKeins').hidden = !!namen.length; $('dlgInhalt').querySelector('input[name="ziel"][value="anderes"]').disabled = !namen.length; };
+  ordnerFrisch();
 }
 /** Übergabe anlegen: erst an der Probe (Ursprung), bei anderem Projekt danach der Briefkasten dort. → { fehler } | { ok } */
 async function uebergabeAnlegen(probeId, o) {
@@ -5469,14 +5525,17 @@ function entsorgtZurueckDialog(z) {
     } });
 }
 async function projektWaehlenDialog(zweck) {
-  const namen = await projektOrdner();
+  await projektOrdner();
   dlgOeffnen(zweck ? esc(zweck.titel) : 'Projekt wählen', `<label class="f">Projekt suchen<input type="search" id="pwSuche" placeholder="Nummer oder Ort, z. B. 26.0612" autofocus></label>
     <div class="liste-scroll" id="pwListe"></div>`, { ok: false });
-  const zeichne = () => { const q = ($('pwSuche').value || '').toLowerCase().split(/\s+/).filter(Boolean); const l = namen.filter(n => q.every(w => n.toLowerCase().includes(w))).slice(0, 80);
+  const zeichne = () => { const q = ($('pwSuche').value || '').toLowerCase().split(/\s+/).filter(Boolean); const l = S.ordner.filter(n => q.every(w => n.toLowerCase().includes(w))).slice(0, 80);
     $('pwListe').innerHTML = l.map(n => `<label><button type="button" class="linkknopf" data-pw="${esc(n)}" style="text-align:left;font-size:15px">${esc(n)}</button></label>`).join('') || '<p class="leise" style="padding:10px">Kein Projekt gefunden.</p>'; };
   zeichne();
   $('pwSuche').addEventListener('input', zeichne);
   $('pwListe').addEventListener('click', e => { const b = e.target.closest('[data-pw]'); if (!b) return; $('dlg').close(); if (zweck) zweck.tun(b.dataset.pw); else geheZu('projekt=' + encodeURIComponent(b.dataset.pw)); });
+  const kasten = $('pwListe');
+  ordnerNeu = () => { if ($('pwListe') === kasten) zeichne(); };
+  ordnerFrisch();   // die gemerkte Liste steht sofort da, ein eben angelegter Ordner kommt gleich nach
 }
 function fristEinstDialog() {
   dlgOeffnen('Standardfrist', `<p class="leise">Gilt fürs ganze Büro: so viele Monate nach Übergabe des Berichts (ohne Bericht: nach der Probenahme), jeweils bis Monatsende. Je Probe lässt sich das Datum mit Name und Grund ändern.</p>
@@ -5552,6 +5611,7 @@ const ETIKETT_CSS = `
 .etk-nr{font-family:Consolas,"Courier New",monospace;font-size:15pt;font-weight:700;line-height:1;flex:none}
 .etk-was{font-size:9.5pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .etk-z{font-size:8.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.etk-z.zwei{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;flex:none;line-height:1.12}
 .etk-att{font-size:8pt;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .etk-klein{font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .etk-warn{font-size:8pt;font-weight:700;border-top:.35mm solid #000;padding-top:.3mm;margin-top:.2mm;line-height:1.15;max-height:7.4mm;overflow:hidden}
@@ -5577,11 +5637,12 @@ function etikettDaten(p, art, projektNr, ctx, asbest) {
     attribute: p.attribute, zeile: [p.quelle ? 'Rest von ' + (p.quelle.titel || 'Probe ' + p.quelle.nr) : '', genommen].filter(Boolean).join(' · '), bis: f.bis, platz: platzName(p.platz),
     warn: asbest ? '⚠ Asbest nachgewiesen – als asbesthaltigen Abfall entsorgen' : p.verdacht ? '⚠ Asbest / schadstoffhaltig (Verdacht)' : '' };
 }
+/** Raum/Ort darf zwei Zeilen haben (0.6.0) – nur mit Attributen und zweizeiligem Asbest-Hinweis zusammen reicht die Höhe für eine */
 function etikettHtml(d) {
   return `<div class="etk">${balken('RÜCKSTELLPROBE · NICHT ANS LABOR', d.kopf)}
     <div class="etk-mitte"><div class="etk-qr">${K.qrSvg(d.code, 18, 2)}<div class="etk-code">${esc(d.code)}</div></div>
       <div class="etk-text"><div class="etk-z1"><span class="etk-nr">${esc(d.nr)}</span><span class="etk-was eng">${esc(d.was)}</span></div>
-        <div class="etk-z eng">${esc(d.ort)}</div>${d.attribute ? `<div class="etk-att eng">${esc(d.attribute)}</div>` : ''}<div class="etk-klein eng">${esc(d.zeile)}</div>
+        <div class="etk-z eng${d.attribute && d.warn.length > 40 ? '' : ' zwei'}">${esc(d.ort)}</div>${d.attribute ? `<div class="etk-att eng">${esc(d.attribute)}</div>` : ''}<div class="etk-klein eng">${esc(d.zeile)}</div>
         ${d.warn ? `<div class="etk-warn">${esc(d.warn)}</div>` : ''}</div></div>
     <div class="etk-rahmen"><b>Aufbewahren bis mind. ${de(d.bis)}</b><span class="eng">${esc(d.platz)}</span></div>
     <div class="etk-absender">${ABSENDER}</div></div>`;
@@ -5604,7 +5665,7 @@ function zuLang(daten) {
   cssEinmal();
   const box = document.createElement('div'); box.className = 'etk-mess'; box.innerHTML = daten.map(etikettHtml).join(''); document.body.appendChild(box);
   const aus = [];
-  box.querySelectorAll('.etk').forEach((el, i) => { const eng = [...el.querySelectorAll('.eng')].filter(x => x.scrollWidth > x.clientWidth + 1); const w = el.querySelector('.etk-warn'); if (eng.length || (w && w.scrollHeight > w.clientHeight + 1)) aus.push(daten[i].nr); });
+  box.querySelectorAll('.etk').forEach((el, i) => { const eng = [...el.querySelectorAll('.eng')].filter(x => x.scrollWidth > x.clientWidth + 1 || (x.classList.contains('zwei') && x.scrollHeight > x.clientHeight + 2)); const w = el.querySelector('.etk-warn'); if (eng.length || (w && w.scrollHeight > w.clientHeight + 1)) aus.push(daten[i].nr); });
   box.remove();
   return aus;
 }
@@ -5636,7 +5697,7 @@ function druckDialog(eintraege, alleAn) {
   const daten = E.map(x => etikettDaten(x.p, x.art || 'R', x.projektNr, x.ctx, x.asbest)), lang = zuLang(daten);
   dlgOeffnen('Etiketten drucken', `<div class="deckel">${DECKEL}</div>
     <div class="liste-scroll">${E.map((x, i) => `<label><input type="checkbox" name="e" value="${i}"${an(x) ? ' checked' : ''}> <b class="mono">${esc(daten[i].nr)}</b> ${esc(daten[i].was)} · ${esc(daten[i].platz)}
-      ${(x.p.gedruckt || []).length ? `<span class="leise">· schon gedruckt ${datumZeit(K.letzter(x.p.gedruckt).am)}</span>` : ''}${lang.includes(daten[i].nr) ? ' <span class="zu-lang">· Text zu lang, wird gekürzt (…)</span>' : ''}</label>`).join('')}</div>
+      ${(x.p.gedruckt || []).length ? `<span class="leise">· schon gedruckt ${datumZeit(K.letzter(x.p.gedruckt).am)}</span>` : ''}${lang.includes(daten[i].nr) ? ' <span class="zu-lang">· Text zu lang, wird gekürzt (…)</span>' : ''}${!x.p.probenahmeUnbekannt && inZukunft(x.p.probenahme) ? ` <span class="zu-lang">· Probenahme ${de(x.p.probenahme)} liegt in der Zukunft</span>` : ''}</label>`).join('')}</div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">${startfeldHtml('sf')}<div style="flex:1 1 300px">${druckInfo}
     <p class="leise" style="font-size:13px;margin:8px 0 0">Auf dem Etikett steht „Aufbewahren bis mind.“ mit dem Stand von heute. Maßgeblich ist immer LagerKit – ein Scan zeigt das aktuelle Datum.</p></div></div>`,
     { ok: 'Drucken', pruefen: async fd => {
@@ -5826,7 +5887,7 @@ function aufraeumenOeffnen() {
   S.aufr = S.aufr || { platz: lokal.get('lagerkit-letzter-platz') || '', zeilen: [] };
   if (!S.aufr.zeilen.length) for (let i = 0; i < 3; i++) S.aufr.zeilen.push(aufrZeile());
   zeige('aufraeumen');
-  if (!S.ordner) projektOrdner().then(() => { if (S.ansicht === 'aufraeumen') neuZeichnen(); }).catch(() => {});
+  ordnerFrisch();
 }
 const aufrZeile = () => ({ id: K.neueId(), projekt: '', unklar: false, was: '', ort: '', gefunden: '', datum: '', unbekannt: true, von: '' });
 function aufraeumenHtml() {
@@ -5843,11 +5904,11 @@ function aufraeumenHtml() {
       <td><input type="text" data-af="was" value="${esc(z.was)}" placeholder="z. B. Brandschutt" aria-label="Was"></td>
       <td><input type="text" data-af="ort" value="${esc(z.ort)}" placeholder="z. B. EG Küche" aria-label="Raum/Ort"></td>
       <td><input type="text" data-af="gefunden" value="${esc(z.gefunden)}" placeholder="z. B. Regal A oben" ${z.unklar ? '' : 'disabled'} aria-label="Wo gefunden"></td>
-      <td><input type="text" data-af="datum" value="${esc(z.datum)}" placeholder="TT.MM.JJJJ" ${z.unbekannt ? 'disabled' : ''} style="width:110px" aria-label="Datum"><label class="unbek"><input type="checkbox" data-af="unbekannt"${z.unbekannt ? ' checked' : ''}> unbekannt</label></td>
+      <td><input type="text" data-af="datum" value="${esc(z.datum)}" placeholder="TT.MM.JJJJ" ${z.unbekannt ? 'disabled' : ''} style="width:110px" aria-label="Datum">${z.unbekannt ? '' : zukunftHtml(K.ausDe(z.datum))}<label class="unbek"><input type="checkbox" data-af="unbekannt"${z.unbekannt ? ' checked' : ''}> unbekannt</label></td>
       <td><input type="text" data-af="von" value="${esc(z.von)}" list="dlKuerzel" class="kuerzel" aria-label="Von"></td>
       <td><button type="button" class="linkknopf" data-aktion="aufr-weg" data-id="${esc(z.id)}">entfernen</button></td></tr>`).join('')}</tbody></table></div>
     <div class="karte-fuss"><button type="button" class="sp-knopf" data-aktion="aufr-zeile">+ Zeile</button></div></section>
-  <datalist id="dlProjekte">${(S.ordner || []).slice(0, 400).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+  <datalist id="dlProjekte">${ordnerOptionen()}</datalist>
   <datalist id="dlKuerzel">${personen().map(x => `<option value="${esc(x.kuerzel)}">`).join('')}</datalist>`;
 }
 document.addEventListener('input', e => {
@@ -5871,7 +5932,7 @@ async function aufrSpeichern() {
 async function aufrSpeichernJetzt() {
   const A = S.aufr, wer = werPflicht(); if (!wer) return;
   if (!platzVon(A.platz)) { toast('Bitte zuerst den Regalplatz dieser Proben wählen.', 'schlecht'); return; }
-  const namen = await projektOrdner(), zeilen = A.zeilen.filter(z => z.was.trim() || z.ort.trim() || z.projekt.trim() || z.gefunden.trim());
+  const namen = await ordnerFrisch(), zeilen = A.zeilen.filter(z => z.was.trim() || z.ort.trim() || z.projekt.trim() || z.gefunden.trim());
   if (!zeilen.length) { toast('Noch nichts erfasst.'); return; }
   const fehler = [], projekte = new Map(), ohne = [];
   zeilen.forEach(z => {
@@ -6056,7 +6117,7 @@ async function platzFertig() {
   try {
     let alle = alleProben();
     const ordner = new Set(alle.filter(k => k.projekt && (k.platz === A.platz || A.scans.some(s => s.key === k.key))).map(k => k.projekt.ordner));
-    const namen = A.scans.some(s => !s.key && s.art === 'R') ? await projektOrdner() : [];
+    const namen = A.scans.some(s => !s.key && s.art === 'R') ? await ordnerFrisch() : [];
     for (const s of A.scans.filter(x => !x.key && x.art === 'R')) { const c = K.codeLesen(s.code), o = namen.filter(n => (K.projektNr(n) || {}).nr === c.projekt); if (o.length === 1) ordner.add(o[0]); }
     await indexFrisch([...ordner]);
     alle = alleProben();
@@ -6413,6 +6474,9 @@ function findeCode(c) {
 /** Scan oder Suche („26.0612 R2“) */
 async function codeVerarbeiten(c, roh, scan) {
   if ($('dlg').open) { if (scan) { ton(false); toast('Erst den offenen Dialog schließen.'); } return; }
+  if (c.art === 'P' || c.art === 'B') {   // unbekannt? Vielleicht hat ein anderer PC den Platz oder die Blanko-Etiketten eben erst angelegt
+    const x = findeCode(c); if (!x.platz && !x.k && !x.zuordnung && !x.frei) await einstNachlesen();
+  }
   if (S.ansicht === 'inventur' && S.inv) return inventurScan(c);   // Prüfen: nie umbuchen
   const f = findeCode(c), titel = c.art === 'P' || c.art === 'B' ? c.code : c.art === 'U' ? 'U' + c.nr : c.projekt + ' R' + c.nr;
   if (c.art === 'P') {
@@ -6454,7 +6518,8 @@ async function codeVerarbeiten(c, roh, scan) {
   }
   if (!f.k && !f.u) {
     if (c.art === 'R') {   // vielleicht noch nicht im Index: Projekt mit dieser Nummer öffnen
-      const namen = await projektOrdner(), o = namen.filter(n => (K.projektNr(n) || {}).nr === c.projekt);
+      const passt = n => (K.projektNr(n) || {}).nr === c.projekt;
+      let o = (await projektOrdner()).filter(passt); if (!o.length) o = (await ordnerFrisch()).filter(passt);
       if (o.length === 1) { const dir = await S.archiv.getDirectoryHandle(o[0]); const { lager } = await lagerLesen(dir, c.projekt); const p = lager && !lager.kaputt && K.da(lager.proben).find(x => x.nr === c.nr);
         if (p) { ton(true); geheZu('projekt=' + encodeURIComponent(o[0]) + '&probe=' + encodeURIComponent(p.id)); return; } }
     }
