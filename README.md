@@ -11,6 +11,19 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.5.3 (30.12.2026) – Durchgang: Fehler behoben
+
+Einmal durch alle Ansichten, Dialoge und Ausdrucke geklickt (Auftrag Dr. S). Dateiformate und Bedienwege unverändert.
+
+- Dialoge: Enter im Eingabefeld = Hauptknopf (vorher „Abbrechen“, die Eingabe war weg); Projektwahl: Enter öffnet den einzigen Treffer. Hinweise liegen über dem offenen Dialog.
+- Projekt öffnen: Es erscheint nur das zuletzt gewählte Projekt; Lesefehler führen mit Hinweis zurück zur Übersicht.
+- Nachlesen der Übersicht: Eine Änderung während des Lesens (z. B. „entsorgt“) wird nicht mehr vom älteren Stand überschrieben. Vormerkungen nicht mehr fälliger Proben fallen mit Hinweis weg; Aufgeklapptes bleibt offen.
+- Aufräumtag: nicht gespeicherte Zeilen bleiben stehen, Doppelklick zählt einmal, Fehler nennen die richtige Zeile.
+- Erfassen: Datum erst mit vierstelligem Jahr (zweistellig beim Verlassen des Felds); Auswahlliste bleibt beim ersten Klick offen; eine nur vorbelegte leere Probe lässt sich löschen und bleibt nach „Beenden“ nicht liegen; doppelt vergebene feste Nummern werden gemeldet; „Verlängern“ nur nach hinten.
+- „Nicht gefunden“ endet beim Einräumen und beim Umbuchen in der Inventur (Ereignis `gefunden`).
+- Scanner: Auswahllisten springen nach dem Scan auf den alten Wert zurück.
+- Kleines: Mehrzahl („Plätze“, „1 Probe liegt hier“), gesperrte Knöpfe sind blass, Enter bei Regalplätzen, „Projekt öffnen“ in der Karte einer zugeordneten U-Probe, Schritte am Handy brechen um.
+
 ## 0.5.2 (28.12.2026) – Asbestgehalt „0 %“ ist kein Nachweis
 
 Entscheidung Dr. S: Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.

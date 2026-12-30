@@ -324,7 +324,7 @@ h1{font-size:22px;line-height:1.2}
 /* Frage und drei Schritte in einer Zeile */
 .erf-kopf{margin:6px 0 0}
 .erf-kopf h1{font-size:22px;font-weight:700}
-.stufen{gap:8px}
+.stufen{gap:8px;flex-wrap:wrap}
 .stufe .kreis{width:28px;height:28px;font-size:14px;border-color:var(--sp-line2);color:var(--sp-muted)}
 .stufe.an .kreis{background:var(--sp-app-dunkel);border-color:var(--sp-app-dunkel);color:#fff}
 .stufe.fertig .kreis{border-color:var(--sp-app);color:var(--sp-app-dunkel)}
@@ -380,6 +380,8 @@ table.liste.erf tbody tr:hover td.lager{background:#f1f5e8}
 .fuss .mehr summary{height:40px;min-height:0;padding:0 16px;gap:8px;border:1.5px solid var(--sp-line2);font-weight:400;font-size:15px}
 .fuss .mehr summary .punkte{font-size:11px;letter-spacing:1px}
 .fuss .sp-haupt{height:44px;padding:0 24px;border-radius:10px}
+.sp-haupt:disabled,.sp-knopf:disabled{opacity:.45;cursor:not-allowed}
+#aufrPlatz.luecke{border-color:#e4c04a;background:#fff9e0}
 .meldungen:empty{display:none}
 .kacheln[role=tablist] .kachel.gestrichelt{flex:1 1 auto;max-width:max-content;min-width:min-content;flex-wrap:nowrap}
 .kacheln[role=tablist] .kachel.gestrichelt .k-rest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3728,9 +3730,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api;
 </script>
 <script id="lagerkit-app">
 /* ===== LagerKit – App (Browser) ===== */
-const APP_VERSION = '0.5.2';
+const APP_VERSION = '0.5.3';
 globalThis.LAGERKIT_VERSION = APP_VERSION;
 const AENDERUNGEN = [
+  ['0.5.3', '30.12.2026', 'Durchgang mit vielen kleinen Fehlern: Enter in einem Eingabefeld speichert jetzt (vorher wurde der Dialog abgebrochen). Beim Aufräumtag bleiben nicht gespeicherte Zeilen stehen, ein Doppelklick legt nichts doppelt an. „Entsorgt“ bleibt in der Übersicht stehen, auch wenn LagerKit gerade nachliest. Wer schnell das Projekt wechselt, sieht immer das zuletzt gewählte. Eine als „nicht gefunden“ eingetragene Probe gilt nach dem Einräumen wieder als gefunden. Ein Scan verstellt keine Auswahlliste mehr, ein halb getipptes Datum wird nicht gespeichert, Hinweise stehen vor dem offenen Dialog. „Verlängern“ geht nur nach hinten. Gibt es eine gedruckte Nummer doppelt, steht das oben im Projekt.'],
   ['0.5.2', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['0.5.1', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben als A1, A2 …, zeigt LagerKit sie auch so („Probe A1“) und erkennt Ergebnisse aus ResultKit unter „A1“. Laboraufträge mit A-Nummern werden gelesen (laborauftraege.js wie Projektzentrale 1.69.1). Ohne A-Nummern alles wie bisher.'],
   ['0.5.0', '09.12.2026', 'Aussehen wie LabelKit: dunkles Kopfband mit „Alle Projekte“, „Lager-Übersicht“ und dem Projekt groß, Kacheln, Artkarte mit Hilfe „📘 Probenbezeichnung“, ruhige Tabelle mit Rahmen und Fußleiste wie in LabelKit. Farbe wie LabelKit (Blau); Grün nur noch für die Lager-Angaben. Bedienung und Dateien unverändert.'],
@@ -3887,10 +3890,12 @@ let toastZeit = 0;
 function toast(html, art, knopf) {
   const t = $('toast'); t.className = 'toast' + (art ? ' ' + art : '');
   t.innerHTML = `<span>${html}</span>` + (knopf ? `<button type="button" id="toastKnopf">${esc(knopf.text)}</button>` : '');
-  t.hidden = false; clearTimeout(toastZeit);
+  t.hidden = false; clearTimeout(toastZeit); toastEbene();
   if (knopf) $('toastKnopf').onclick = () => { t.hidden = true; knopf.tun(); };
   toastZeit = setTimeout(() => { t.hidden = true; }, knopf ? 9000 : 6000);
 }
+/** Ein offener Dialog liegt über allem – der Hinweis zieht so lange in den Dialog um, sonst wäre er verdeckt */
+function toastEbene() { const d = $('dlg'); (d.open ? d : document.body).append($('toast')); }
 let audio = null;
 function ton(gut) {
   try {
@@ -4116,8 +4121,10 @@ async function eintragBilden(dir, name, lager, info, stand, quellen) {
   const q = quellen || (K.hatUebergabe(lager) ? await laborQuellen(lager, { name, dir, info }) : null);
   return K.indexEintrag(lager, { ordner: name, personen: personen(), uebergabe: info.uebergabe, asbest: info.asbest, monate: fristMonate(), stand, gelesen: jetzt(), quellen: q, heute: heute() });
 }
+let indexTakt = 0; const indexNeu = new Map();   // welcher Eintrag zuletzt durch eine Änderung hier neu gebildet wurde (für „Neu einlesen“)
 async function indexAktualisieren(dir, lager, info, stand, quellen) {
   const e = await eintragBilden(dir, dir.name, lager, info, stand, quellen);
+  indexNeu.set(e.id, ++indexTakt);
   try { await nacheinander('index', () => gemeinsamSchreiben('index', { eintraege: [e] })); }
   catch (x) { meldung('warn', 'Die Übersicht ließ sich nicht aktualisieren (' + esc(x.message || x) + ') – die Probe ist im Projekt gespeichert.', 'index-schreiben'); setzeIndexLokal(e); }
 }
@@ -4131,30 +4138,37 @@ async function neuEinlesen(alle) {
     S.ordner = null;
     const namen = alle ? await projektOrdner() : (S.index.projekte || []).map(e => e.ordner);
     lauf.gesamt = namen.length; fussZeichnen();
-    const eintraege = [];
+    // ab: Stand beim Lesen je Projekt – wurde es danach hier geändert (z. B. „entsorgt“ eingetragen), gilt der neuere Eintrag, nicht der gelesene
+    const eintraege = [], start = indexTakt, ab = new Map(), seit = (x, takt) => (indexNeu.get(x.id) || 0) > takt;
+    const gelesen = () => { const frisch = eintraege.filter(e => !seit(e, ab.get(e.id))); return alle ? frisch.concat((S.index.projekte || []).filter(x => seit(x, ab.has(x.id) ? ab.get(x.id) : start))) : frisch; };
     for (const name of namen) {
       if (lauf.stop) break;
       lauf.fertig++; if (lauf.fertig % 5 === 0) fussZeichnen();
       try {
         const dir = await S.archiv.getDirectoryHandle(name).catch(() => null); if (!dir) continue;
         const nr = (K.projektNr(name) || {}).nr; if (!nr) continue;
-        const { lager, stand } = await lagerLesen(dir, nr);
+        const beginn = indexTakt, { lager, stand } = await lagerLesen(dir, nr);
         if (!lager) continue;
         if (lager.kaputt && !lager.neuer) { lauf.fehler.push(name + ': ' + lager.kaputt); continue; }
         const info = await projektInfo(dir, false);
-        eintraege.push(await eintragBilden(dir, name, lager.kaputt ? lager.inhalt : lager, info, stand));
+        const e = await eintragBilden(dir, name, lager.kaputt ? lager.inhalt : lager, info, stand);
+        eintraege.push(e); ab.set(e.id, beginn);
       } catch (e) { lauf.fehler.push(name + ': ' + (e.message || e.name)); }
     }
     if (!lauf.stop) {
       const am = jetzt(), felder = alle ? { werte: { gebaut: am, anzahl: namen.length }, am } : undefined;
-      try { await nacheinander('index', () => gemeinsamSchreiben('index', { eintraege, ersetzen: alle, felder }, { immer: true })); }
-      catch (e) { S.index = Object.assign({}, S.index, { projekte: alle ? eintraege : K.listeMergen(S.index.projekte, eintraege) }); meldung('warn', 'Die Übersicht ließ sich nicht in <code>_LagerKit\\Index.json</code> speichern (' + esc(e.message || e) + ') – gezeigt wird der frisch gelesene Stand.', 'index-schreiben'); }
+      try { await nacheinander('index', () => gemeinsamSchreiben('index', { eintraege: gelesen(), ersetzen: alle, felder }, { immer: true })); }
+      catch (e) { S.index = Object.assign({}, S.index, { projekte: alle ? gelesen() : K.listeMergen(S.index.projekte, gelesen()) }); meldung('warn', 'Die Übersicht ließ sich nicht in <code>_LagerKit\\Index.json</code> speichern (' + esc(e.message || e) + ') – gezeigt wird der frisch gelesene Stand.', 'index-schreiben'); }
       S.index.gelesenAm = jetzt(); if (alle) { S.index.anzahl = namen.length; S.index.gebaut = S.index.gebaut || am; }
     }
     meldung('warn', lauf.fehler.length ? 'Beim Einlesen nicht lesbar: ' + lauf.fehler.slice(0, 5).map(esc).join(' · ') + (lauf.fehler.length > 5 ? ' …' : '') : '', 'lauf');
   } catch (e) { meldung('err', 'Einlesen abgebrochen: ' + esc(e.message || e.name), 'lauf'); }
   lauf.fertigAm = jetzt();
-  if (S.ansicht === 'uebersicht' || S.ansicht === 'einsammeln' || S.ansicht === 'platz') neuZeichnen(); else fussZeichnen();
+  if (S.ansicht === 'einsammeln') vormerkungenPruefen();
+  if (S.ansicht === 'uebersicht' || S.ansicht === 'einsammeln' || S.ansicht === 'platz') {
+    const auf = () => [...document.querySelectorAll('#main details.klapp')], titel = d => d.firstElementChild.textContent.split('·')[0], offen = new Set(auf().filter(d => d.open).map(titel));
+    neuZeichnen(); auf().forEach(d => { if (offen.has(titel(d))) d.open = true; });   // Aufgeklapptes bleibt offen
+  } else fussZeichnen();
 }
 
 /* ---------- Alle Proben für die Übersicht ---------- */
@@ -4188,8 +4202,10 @@ function geheZu(hash) {
   const neu = hash ? '#' + hash : '';
   if (location.hash === neu) route(); else if (neu) location.hash = neu; else { history.pushState(null, '', location.pathname + location.search); route(); }
 }
+let ladeLauf = 0;   // zählt jedes Öffnen: Ein Projekt, das noch lädt, erscheint nicht mehr, wenn inzwischen etwas anderes gewählt ist
 async function route() {
   if (!S.archiv || !S.lk) return;
+  ladeLauf++;
   const h = new URLSearchParams(location.hash.slice(1));
   const projekt = h.get('projekt'), ansicht = h.get('ansicht');
   if (projekt) { await projektOeffnen(projekt.normalize('NFC'), h.get('probe') || ''); return; }
@@ -4216,8 +4232,9 @@ function neuZeichnen() {
   // 0.5.0 Kopfband wie LabelKit: oben groß das Projekt (bzw. die Ansicht), darunter klein Ortstermin(e) bzw. „Rückstellproben im Büro“
   const ot = a === 'projekt' && S.p ? K.ortstermineText(S.p.info.pj) : '';
   $('untertitel').innerHTML = a === 'projekt' && S.p ? `<strong title="${esc(S.p.name)}">${esc(S.p.name)}</strong>${ot ? `<small>${esc(ot)}</small>` : ''}`
-    : `<strong>${{ uebersicht: 'Lager-Übersicht', einsammeln: 'Fällige einsammeln', platz: 'Regalplatz', aufraeumen: 'Aufräumtag: Altbestand erfassen', inventur: 'Inventur', plaetze: 'Regalplätze', anleitung: 'Kurzanleitung', ueber: 'Über LagerKit' }[a] || 'LagerKit'}</strong><small>Rückstellproben im Büro${a === 'uebersicht' ? ' · alle Projekte' : ''}</small>`;
-  const m = $('main'), f = document.activeElement, fokus = f && m.contains(f) ? (f.id ? '#' + CSS.escape(f.id) : f.dataset && f.dataset.feld ? `[data-feld="${f.dataset.feld}"][data-id="${CSS.escape(f.dataset.id || '')}"]` : f.dataset && f.dataset.af ? `tr[data-aufr="${CSS.escape(f.closest('tr').dataset.aufr)}"] [data-af="${f.dataset.af}"]` : '') : '';
+    : `<strong>${{ uebersicht: 'Lager-Übersicht', einsammeln: 'Fällige einsammeln', platz: 'Regalplatz', aufraeumen: 'Aufräumtag: Altbestand erfassen', inventur: 'Inventur', plaetze: 'Regalplätze', anleitung: 'Kurzanleitung', ueber: 'Über LagerKit', laden: 'Projekt wird gelesen …' }[a] || 'LagerKit'}</strong><small>Rückstellproben im Büro${a === 'uebersicht' ? ' · alle Projekte' : ''}</small>`;
+  const m = $('main'); if (a === 'laden') { fussZeichnen(); return; }
+  const f = document.activeElement, fokus = f && m.contains(f) ? (f.id ? '#' + CSS.escape(f.id) : f.dataset && f.dataset.feld ? `[data-feld="${f.dataset.feld}"][data-id="${CSS.escape(f.dataset.id || '')}"]` : f.dataset && f.dataset.af ? `tr[data-aufr="${CSS.escape(f.closest('tr').dataset.aufr)}"] [data-af="${f.dataset.af}"]` : '') : '';
   const sel = fokus && f.setSelectionRange && /text|search/.test(f.type) ? [f.selectionStart, f.selectionEnd] : null;
   if (a === 'uebersicht') m.innerHTML = uebersichtHtml();
   else if (a === 'projekt') m.innerHTML = projektHtml();
@@ -4383,7 +4400,7 @@ async function klick(e) {
     case 'blanko-frei': blankoFreiDialog(d.code, d.platz || ''); return;
     case 'labelkit-oeffnen': if ($('dlg').open) $('dlg').close(); labelkitOeffnen(d.ordner, d.lager || ''); return;
   }
-  if (S.ansicht === 'projekt') return projektAktion(a, d, b);
+  if (S.ansicht === 'projekt') return projektAktion(a, d, b, e.target);
   if (S.ansicht === 'einsammeln') return sammelAktion(a, d, b);
   if (S.ansicht === 'platz') return platzAktion(a, d, b);
   if (S.ansicht === 'aufraeumen') return aufrAktion(a, d, b);
@@ -4402,6 +4419,9 @@ document.addEventListener('change', e => {
   if (t.id === 'fArt') { S.filter.art = t.value; neuZeichnen(); }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.defaultPrevented && (e.target.id === 'platzNeu' || (e.target.dataset && e.target.dataset.platzname))) {   // Regalplätze: Enter = Knopf daneben
+    e.preventDefault(); const b = document.querySelector(e.target.id ? '[data-aktion="platz-neu"]' : `[data-aktion="platz-umbenennen"][data-id="${CSS.escape(e.target.dataset.platzname)}"]`); if (b) b.click(); return;
+  }
   if (e.key === 'Enter' && e.target.id === 'suche' && !e.defaultPrevented) {
     const c = K.sucheLesen(e.target.value);
     if (c) { e.preventDefault(); S.filter.q = ''; codeVerarbeiten(c, e.target.value); }
@@ -4417,23 +4437,28 @@ const uProbe = id => K.da((S.ohne && S.ohne.proben) || []).find(u => u.id === id
 /* ---------- Im Projekt erfassen ---------- */
 async function projektOeffnen(name, probeId) {
   if (S.p && S.p.name === name) { S.p.blitz = probeId || ''; S.p.gewaehlt = probeId || S.p.gewaehlt; zeige('projekt'); return; }
+  const lauf = ++ladeLauf;
   if (!(await projektVerlassen())) return;
   const dir = await S.archiv.getDirectoryHandle(name).catch(() => null);
   const nr = (K.projektNr(name) || {}).nr;
+  if (lauf !== ladeLauf) return;
   if (!dir || !nr) { toast(`Projektordner „${esc(name)}“ nicht gefunden.`, 'schlecht'); geheZu(''); return; }
-  S.ansicht = 'projekt';
+  S.ansicht = 'laden'; neuZeichnen();   // eigene Ansicht: bis das Projekt da ist, gibt es noch nichts zu zeichnen
   $('main').innerHTML = '<p class="leise">Projekt wird gelesen …</p>';
-  const info = await projektInfo(dir, true);
-  const { lager, stand } = await lagerLesen(dir, nr);
+  let info, lager, stand;
+  try { info = await projektInfo(dir, true); ({ lager, stand } = await lagerLesen(dir, nr)); }
+  catch (e) { if (lauf === ladeLauf) { toast(`„${esc(name)}“ ließ sich nicht lesen (${esc(e.message || e.name)}). Bitte noch einmal öffnen.`, 'schlecht'); geheZu(''); } return; }
   const ordner = K.leseProjektordner(name, personen()) || { nr, ort: '', kuerzel: '' };
-  const P = S.p = { name, dir, nr, ordner, info, stand, lager: null, proben: [], aus: new Map(), brief: new Map(), quellen: new Map(), nurLesen: '', gewaehlt: probeId || '', blitz: probeId || '', lkOffen: false, gespeichert: '', speichernFehler: '', speichert: false };
+  const P = { name, dir, nr, ordner, info, stand, lager: null, proben: [], aus: new Map(), brief: new Map(), quellen: new Map(), nurLesen: '', gewaehlt: probeId || '', blitz: probeId || '', lkOffen: false, gespeichert: '', speichernFehler: '', speichert: false };
   if (lager && lager.kaputt) {
     if (lager.neuer) { P.nurLesen = 'Die Datei stammt aus einer neueren LagerKit-Fassung – nur ansehen. Bitte LagerKit neu laden (Strg+F5).'; P.lager = lager.inhalt; }
     else { P.nurLesen = `<code>${esc(lagerName(nr))}</code> ist nicht lesbar (${esc(lager.kaputt)}). LagerKit überschreibt sie nicht – die letzte Sicherung liegt in <code>_Spektron/LagerKit/_Sicherungen</code>.`; P.lager = K.leer('projekt'); }
   } else P.lager = lager || K.leer('projekt', { projekt: { nr, ordner: name } });
   P.proben = JSON.parse(JSON.stringify(P.lager.proben || []));
-  lkAbgleichen(P);
   P.quellen = await laborQuellen(P.lager, { name, dir, info });
+  if (lauf !== ladeLauf) return;
+  S.p = P;
+  lkAbgleichen(P);
   zeige('projekt');
 }
 /** Texte der aus LabelKit übernommenen Proben nachziehen (sie werden nur in LabelKit geändert) */
@@ -4555,7 +4580,17 @@ function neueProbe(P, felder, art) {
     codes: [], fristen: [], sperren: [], plaetze: [], ereignisse: [], gedruckt: [], ansLabor: [], wohin: '' }, erf ? { erfassung: erf } : {}, felder || {});
   if (p.erfassung) K.erfAnwenden(p);
   P.proben.push(p); geaendert(p);
+  if (!felder) (P.frisch = P.frisch || new Map()).set(p.id, eingabeStand(p));
   return p;
+}
+const eingabeStand = p => JSON.stringify([p.was, p.ort, p.attribute, p.notiz, p.behaelter, !!p.verdacht, p.erfassung || null]);
+/** Leere Zeile: ganz leer – oder seit dem Anlegen nichts eingetragen, nur die „Vorbelegung …“ (Behälter, Matrix, cm²) steht drin. leeren: Vorbelegtes herausnehmen (vor dem Löschen) */
+function leereZeile(p, leeren) {
+  if (K.ganzLeer(p)) return true;
+  if (!S.p.frisch || S.p.frisch.get(p.id) !== eingabeStand(p)) return false;
+  const q = leeren ? p : JSON.parse(JSON.stringify(p));
+  q.behaelter = ''; for (const k of Object.keys(q.erfassung || {})) if (k !== 'art') q.erfassung[k] = '';
+  return K.ganzLeer(q);
 }
 /** Meldungen oben im Projekt: allgemeine + nur ansehen, Lesefehler, vor Spektron, Übergaben aus anderen Projekten.
     (0.3.0: eigene Funktion – vorher hat eine spätere Meldung, z. B. „Übersicht nicht aktualisiert“, „nur ansehen“ aus der Anzeige genommen) */
@@ -4565,7 +4600,10 @@ function projektMeldungenHtml(P) {
   const ueber = new Set((P.info.lk || []).filter(x => x.ausLager).map(x => x.ausLager.id));
   const kommen = (P.lager.ansLabor || []).filter(b => b && !b.aufgehoben && b.probe && b.probe.ordner && b.probe.ordner !== P.name && !ueber.has(b.id));
   const kommenHtml = kommen.map(b => `<div class="meldung gelb"><span>Rückstellprobe aus dem Lager soll hier ans Labor: ${esc(b.probe.projekt)} R${esc(b.probe.nr)}${b.texte && b.texte.was ? ' ' + esc(b.texte.was) : ''} (${b.art === 'ganz' ? 'ganz' : 'Teil'}) – in LabelKit übernehmen.</span><button type="button" class="sp-knopf" data-aktion="labelkit-oeffnen" data-ordner="${esc(P.name)}" data-lager="${esc(b.id)}">LabelKit öffnen</button></div>`).join('');
-  return `${meldungenHtml()}${P.nurLesen ? `<div class="meldung err"><span>${P.nurLesen}</span></div>` : ''}${P.info.fehler.map(f => `<div class="meldung warn"><span>${esc(f)}</span></div>`).join('')}${vor}${kommenHtml}`;
+  // zwei PCs haben gleichzeitig dieselbe Nummer gedruckt (K.nummernPruefen lässt beide stehen): sichtbar machen
+  const nr = new Map(); for (const p of K.da(P.proben)) if (p.nrFest && !p.storniert) nr.set(p.nr, (nr.get(p.nr) || []).concat(p));
+  const doppelt = [...nr].filter(([, l]) => l.length > 1).map(([n, l]) => `<div class="meldung warn"><span><b>R${n} gibt es doppelt</b> (an zwei PCs gleichzeitig vergeben): ${l.map(p => '„' + esc(p.was || '–') + '“').join(' und ')}. Der QR-Code findet nur eine davon – bitte eine stornieren und mit neuem Etikett neu erfassen.</span></div>`).join('');
+  return `${meldungenHtml()}${doppelt}${P.nurLesen ? `<div class="meldung err"><span>${P.nurLesen}</span></div>` : ''}${P.info.fehler.map(f => `<div class="meldung warn"><span>${esc(f)}</span></div>`).join('')}${vor}${kommenHtml}`;
 }
 /* ---------- 0.4.0: Erfassen wie LabelKit – Kacheln je Probenart, Spalten wie dort, Lager-Spalten hinten ---------- */
 const ERF_REIHE = { pak: 'Raum/Ort · Beaufschlagung · Oberfläche – wie in LabelKit', chlorid: 'Raum/Ort · Beaufschlagung · Oberfläche – wie in LabelKit',
@@ -4648,7 +4686,7 @@ function projektHtml() {
   const neuSatz = [vb.platz && platzVon(vb.platz) ? `Regalplatz <b>${esc(platzName(vb.platz))}</b>` : '', vb.behaelter ? `Behälter <b>${esc(vb.behaelter)}</b>` : ''].filter(Boolean).join(' · ');
   const kopfZeile = `<tr><th>#</th>${sp.map(s => `<th>${s[0]}</th>`).join('')}${ohnePn ? '' : '<th>Probenahme</th>'}${ohneVon ? '' : '<th>Von</th>'}<th class="lager">Aufbewahren bis</th><th class="lager">Regalplatz</th></tr>`;
   const spaltenZahl = sp.length + (ohnePn ? 0 : 1) + (ohneVon ? 0 : 1) + 3;
-  const leer = `<tr><td colspan="${spaltenZahl}" class="leer-erf"><div>Noch keine ${esc(K.ERF_TITEL[tab].replace(/ Proben$/, ''))}${tab === 'sonstige' ? ' Rückstellproben' : ' als Rückstellprobe'}.</div>
+  const leer = `<tr><td colspan="${spaltenZahl}" class="leer-erf"><div>Noch keine ${esc(tab === 'brandgeruch' ? 'Brandgeruch-Probe' : K.ERF_TITEL[tab].replace(/ Proben$/, ''))}${tab === 'sonstige' ? ' Rückstellproben' : ' als Rückstellprobe'}.</div>
     ${ro ? '' : `<div class="leise">Mit „+ Probe“ eine Probe anlegen, mit „Vorbelegung …“ mehrere auf einmal – oder Schritt für Schritt mit der geführten Eingabe:</div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button type="button" class="sp-knopf sp-knopf-app" data-aktion="gefuehrt">Geführte Eingabe starten</button><button type="button" class="sp-knopf" data-aktion="neu">＋ Probe anlegen</button></div>`}</td></tr>`;
   return `<div id="meldungen" class="meldungen">${projektMeldungenHtml(P)}</div>
@@ -4754,7 +4792,7 @@ function detailHtml(p, ctx, ro) {
       <button type="button" class="sp-knopf" data-aktion="verlaengern" data-id="${esc(p.id)}">Verlängern …</button>
       ${z.sperre ? `<button type="button" class="sp-knopf" data-aktion="sperre-auf" data-id="${esc(p.id)}">Sperre aufheben …</button>` : `<button type="button" class="sp-knopf" data-aktion="sperren" data-id="${esc(p.id)}">Nicht entsorgen (sperren) …</button>`}
       ${p.nrFest ? `<button type="button" class="sp-knopf" data-aktion="platz-aendern" data-id="${esc(p.id)}">Platz ändern …</button>` : ''}
-      <button type="button" class="sp-knopf" data-aktion="loeschen" data-id="${esc(p.id)}">${K.ganzLeer(p) ? 'Leere Zeile löschen' : 'Stornieren …'}</button>`}</div>`}
+      <button type="button" class="sp-knopf" data-aktion="loeschen" data-id="${esc(p.id)}">${leereZeile(p) ? 'Leere Zeile löschen' : 'Stornieren …'}</button>`}</div>`}
     ${z.sperre ? `<div class="meldung" style="background:var(--lila-bg);color:var(--lila-text)"><span>Gesperrt – bleibt auf ihrem Platz, bis jemand die Sperre mit Name und Grund aufhebt: ${esc(z.sperre.warum)} (${esc(nameVon(z.sperre.wer))}, ${datumZeit(z.sperre.am)})</span></div>` : ''}
     ${laborKarteHtml(p, z, ro)}
     ${verlauf.length ? `<details${verlauf.length < 4 ? ' open' : ''}><summary class="leise" style="cursor:pointer">Verlauf (${verlauf.length})</summary><ul class="verlauf">${verlauf.map(v => `<li>${datumZeit(v[0])}: ${v[1]}</li>`).join('')}</ul></details>` : ''}
@@ -4795,7 +4833,7 @@ document.addEventListener('input', e => {
   if ((TEXT_FEST.includes(k) || k.startsWith('erf-')) && (textFest(p) || p.quelle)) return;
   if (k === 'was' || k === 'ort' || k === 'von' || k === 'attribute' || k === 'notiz') { p[k] = K.text(t.value, 300); geaendert(p); }
   if (ERF_TEXT.includes(k)) { if (K.erfSetzen(p, k.slice(4), t.value)) geaendert(p); }
-  if (k === 'probenahme') { const d = K.ausDe(t.value); if (d || !t.value.trim()) { p.probenahme = d; geaendert(p); } }
+  if (k === 'probenahme') { const d = /\d{4}\s*$/.test(t.value) ? K.ausDe(t.value) : ''; if (d || !t.value.trim()) { p.probenahme = d; geaendert(p); } }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (S.ansicht !== 'projekt' || !t.dataset || !t.dataset.feld) return;
@@ -4829,9 +4867,9 @@ function lueckenHtml() {
   const gaps = sichtbar(S.p).filter(p => !p.storniert && !K.entsorgt(p)).map(p => ({ p, l: luecken(p) })).filter(x => x.l.length);
   return gaps.length ? `<div class="meldung gelb" id="luecken" style="border-radius:0;border-width:0 0 1px">${gaps.map(x => `<span style="flex:1 1 100%">R${x.p.nr}${K.erfArt(x.p) !== S.p.tab ? ' (' + K.ERF_TITEL[K.erfArt(x.p)] + ')' : ''}: ${x.l.map(l => '„' + l + '“').join(', ')} fehlt noch – ohne diese Angabe gibt es kein Etikett.</span>`).join('')}</div>` : '<div id="luecken" hidden></div>';
 }
-async function projektAktion(a, d, b) {
+async function projektAktion(a, d, b, ziel) {
   const P = S.p; if (!P) return;
-  if (a === 'waehlen') { if (b.closest('input,select,button,label')) { if (P.gewaehlt !== d.id) { P.gewaehlt = d.id; const det = $('detail'); if (det) det.outerHTML = detailHtml(probeVon(d.id), ctxP(), !!P.nurLesen); else neuZeichnen(); document.querySelectorAll('tr.gewaehlt').forEach(x => x.classList.remove('gewaehlt')); const tr = b.closest('tr'); if (tr) tr.classList.add('gewaehlt'); } return; } P.gewaehlt = d.id; neuZeichnen(); return; }
+  if (a === 'waehlen') { if ((ziel || b).closest('input,select,button,label')) { if (P.gewaehlt !== d.id) { P.gewaehlt = d.id; const det = $('detail'); const karte = document.querySelector('.haupt.karte'), h = detailHtml(probeVon(d.id), ctxP(), !!P.nurLesen); if (det) det.outerHTML = h; else if (karte) karte.insertAdjacentHTML('beforeend', h); /* nicht neu zeichnen: sonst klappt die eben geöffnete Auswahlliste wieder zu */ document.querySelectorAll('tr.gewaehlt').forEach(x => x.classList.remove('gewaehlt')); const tr = b.closest('tr'); if (tr) tr.classList.add('gewaehlt'); } return; } P.gewaehlt = d.id; neuZeichnen(); return; }
   // Kachel wechseln und „Spalten zeigen“ ändern nichts – auch schreibgeschützt erlaubt
   if (a === 'erf-tab') { P.tab = d.art; P.tabFuer = P.blitz || P.gewaehlt; P.spaltenZeigen = false; neuZeichnen(); return; }
   if (a === 'spalten') { P.spaltenZeigen = !P.spaltenZeigen; neuZeichnen(); return; }
@@ -4875,7 +4913,7 @@ async function projektAktion(a, d, b) {
     case 'entsorgt-zurueck': return entsorgtZurueckDialog({ id: d.id });
     case 'loeschen': {
       if (!p) return;
-      if (K.ganzLeer(p)) { const am = jetzt(); K.loeschen(P.proben, p.id, S.wer, '', am); P.proben.filter(x => x.geaendert === am).forEach(x => geaendert(x)); P.gewaehlt = ''; neuZeichnen(); return; }
+      if (leereZeile(p) && leereZeile(p, true)) { const am = jetzt(); K.loeschen(P.proben, p.id, S.wer, '', am); P.proben.filter(x => x.geaendert === am).forEach(x => geaendert(x)); P.gewaehlt = ''; neuZeichnen(); return; }
       return stornoDialog(p);
     }
     case 'drucken': return druckDialog(druckbar(P).map(x => ({ p: x })));
@@ -4907,7 +4945,7 @@ function vorbelegungDialog() {
     <div class="lager-block"><div class="lager-titel">Lager</div><div style="display:flex;flex-wrap:wrap;gap:10px 14px">
       <label class="f">Regalplatz<select name="platz">${platzOptionen(vb.platz, true)}</select></label>
       <label class="f">Behälter<select name="behaelter"><option value="">–</option>${K.BEHAELTER.map(x => `<option${x === vb.behaelter ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div></div>
-    <label class="haken"><input type="checkbox" name="ergaenzen"> Leere Angaben der vorhandenen ${esc(K.ERF_TITEL[tab])} ergänzen (nur Proben ohne feste Nummer; Vorhandenes bleibt)</label>`,
+    <label class="haken"><input type="checkbox" name="ergaenzen"> Leere Angaben der vorhandenen ${esc({ sonstige: 'Sonstigen Proben', brandgeruch: 'Brandgeruch-Proben' }[tab] || K.ERF_TITEL[tab])} ergänzen (nur Proben ohne feste Nummer; Vorhandenes bleibt)</label>`,
   { ok: 'Übernehmen', pruefen: fd => {
     const n = Math.max(0, Math.min(96, parseInt(fd.get('anzahl'), 10) || 0)), pnT = String(fd.get('probenahme') || '').trim(), pn = K.ausDe(pnT);
     if (pnT && !pn) return 'Probenahme bitte als TT.MM.JJJJ.';
@@ -4998,12 +5036,12 @@ function gfEnde() {
   const g = S.gf; S.gf = null; $('dlg').classList.remove('gf');
   if (!g || !S.p) return;
   const am = jetzt();
-  for (const id of g.neu) { const p = probeVon(id); if (p && K.ganzLeer(p)) K.loeschen(S.p.proben, id, S.wer, '', am); }
+  for (const id of g.neu) { const p = probeVon(id); if (p && leereZeile(p) && leereZeile(p, true)) K.loeschen(S.p.proben, id, S.wer, '', am); }
   S.p.proben.filter(x => x.geaendert === am).forEach(x => geaendert(x));
   if (!probeVon(S.p.gewaehlt)) S.p.gewaehlt = '';
   neuZeichnen();
 }
-$('dlg').addEventListener('close', () => { if (S.gf) gfEnde(); });
+$('dlg').addEventListener('close', () => { toastEbene(); if (S.gf) gfEnde(); });
 document.addEventListener('keydown', e => {
   if (S.ansicht !== 'projekt' || !S.p || S.p.nurLesen) return;
   // Geführte Eingabe: Enter = weiter (sonst nähme das Formular den ersten Knopf „Beenden“)
@@ -5310,6 +5348,7 @@ function dlgOeffnen(titel, inhalt, opt) {
     <div class="knoepfe"><button type="submit" value="abbrechen" class="sp-knopf" formnovalidate>${esc(opt.abbrechen || 'Abbrechen')}</button>${opt.ok === false ? '' : `<button type="submit" value="ok" class="sp-haupt" id="dlgOk">${esc(opt.ok || 'Speichern')}</button>`}</div>`;
   dlgPruefen = opt.pruefen || null;
   const d = $('dlg'); if (!d.open) d.showModal();
+  if (!$('toast').hidden) toastEbene();
   const erstes = f.querySelector('[autofocus]') || f.querySelector('input:not([type=checkbox]),textarea,select'); if (erstes) erstes.focus();
 }
 $('dlgInhalt').addEventListener('submit', async e => {
@@ -5323,6 +5362,14 @@ $('dlgInhalt').addEventListener('submit', async e => {
   if (fehler) { $('dlgFehler').textContent = fehler; return; }
   if (fehler === false) return;   // Dialog hat selbst weitergeschaltet
   $('dlg').close();
+});
+/** Enter im Eingabefeld = Hauptknopf (sonst nähme der Browser den ersten Knopf: „Abbrechen“). Projektwahl ohne Hauptknopf: nur bei genau einem Treffer */
+$('dlgInhalt').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input')) return;
+  if (S.gf) { if (e.target.type === 'checkbox') e.preventDefault(); return; }   // Geführte Eingabe: Enter = weiter (eigene Regel)
+  e.preventDefault();
+  const ok = $('dlgOk'), treffer = $('dlgInhalt').querySelectorAll('[data-pw]');
+  if (ok) ok.click(); else if (treffer.length === 1) treffer[0].click();
 });
 const werFeld = () => `<label class="f">Wer bist du?<select name="wer" required>${'<option value="">– wählen –</option>' + aktivePersonen().map(x => `<option value="${esc(x.kuerzel)}"${K.maNorm(x.kuerzel) === K.maNorm(S.wer) ? ' selected' : ''}>${esc(x.name)} (${esc(x.kuerzel)})</option>`).join('')}</select></label>`;
 function werAus(fd) {
@@ -5363,6 +5410,7 @@ function fristDialog(z, art) {
       const w = werAus(fd); if (w.fehler) return w.fehler;
       const b = String(fd.get('bis') || ''), warum = String(fd.get('warum') || '').trim();
       if (!K.gueltig(b)) return 'Bitte ein gültiges Datum wählen.';
+      if (art === 'verlaengern' && b <= basis) return basis === bis ? 'Verlängern geht nur nach hinten – das Datum liegt nicht nach dem bisherigen (' + de(bis) + ').' : 'Bitte ein Datum nach heute wählen.';
       if (!K.warumOk(warum)) return 'Bitte kurz schreiben, warum (Pflicht).';
       const r = await aendern([z], (p, am) => { p.fristen = (p.fristen || []).concat({ id: K.neueId(), bis: b, wer: w.wer, warum, am, art: art === 'verlaengern' || b > (bis || '') ? 'verlaengert' : 'hand' }); });
       if (S.sammel) sammelEntfernen(z);
@@ -5447,12 +5495,13 @@ function uKarte(u) {
   dlgOeffnen('U' + u.nr + ' · ' + esc(u.was), `<p><b>Herkunft unklar</b> · gefunden: ${esc(u.gefunden)}<br>Erfasst ${datumZeit(u.erfasst)}${u.erfasstVon ? ' · ' + esc(nameVon(u.erfasstVon)) : ''} · ${u.probenahme ? 'Probenahme ' + de(u.probenahme) : 'Datum unbekannt (nachträglich erfasst)'}</p>
     <p>Platz: <b>${esc(platzName(u.platz))}</b> · Aufbewahren bis mind. <b>${de(z.bis)}</b>${z.status === 'faellig' ? ' · <b style="color:#8c2d22">fällig</b>' : ''}${z.entsorgt ? ' · entsorgt ' + datumZeit(z.entsorgt.am) : ''}${u.zugeordnet ? '<br>Zugeordnet: ' + esc(u.zugeordnet.projekt) + ' R' + u.zugeordnet.nr : ''}</p>
     ${z.sperre ? `<p class="marke-k m-lila">nicht entsorgen – ${esc(z.sperre.warum)} (${esc(z.sperre.wer)})</p>` : ''}
-    ${u.zugeordnet || z.entsorgt ? '' : `<div class="aktionen"><button type="button" class="sp-knopf" data-uk="zuordnen">Einem Projekt zuordnen …</button><button type="button" class="sp-knopf" data-uk="drucken">Etikett drucken</button>
+    ${u.zugeordnet ? '<div class="aktionen"><button type="button" class="sp-knopf" data-uk="projekt">Projekt öffnen</button></div>' : z.entsorgt ? '' : `<div class="aktionen"><button type="button" class="sp-knopf" data-uk="zuordnen">Einem Projekt zuordnen …</button><button type="button" class="sp-knopf" data-uk="drucken">Etikett drucken</button>
       <button type="button" class="sp-knopf" data-uk="verlaengern">Verlängern …</button><button type="button" class="sp-knopf" data-uk="${z.sperre ? 'auf' : 'sperren'}">${z.sperre ? 'Sperre aufheben …' : 'Nicht entsorgen …'}</button><button type="button" class="sp-knopf" data-uk="platz">Platz ändern …</button></div>`}`,
     { ok: false, abbrechen: 'Schließen' });
   $('dlgInhalt').querySelectorAll('[data-uk]').forEach(b => b.addEventListener('click', () => {
     const z2 = { u: true, id: u.id }, k = b.dataset.uk;
-    if (k === 'zuordnen') uZuordnenDialog(u.id); else if (k === 'drucken') { $('dlg').close(); druckDialog([{ u: true, p: u }]); }
+    if (k === 'projekt') { $('dlg').close(); const x = zugeordnetK(alleProben(), u); if (x) probeZeigen(x.key); else geheZu('projekt=' + encodeURIComponent(u.zugeordnet.projekt)); }
+    else if (k === 'zuordnen') uZuordnenDialog(u.id); else if (k === 'drucken') { $('dlg').close(); druckDialog([{ u: true, p: u }]); }
     else if (k === 'verlaengern') fristDialog(z2, 'verlaengern'); else if (k === 'sperren') sperreDialog(z2, false); else if (k === 'auf') sperreDialog(z2, true); else if (k === 'platz') platzDialog(z2);
   }));
 }
@@ -5619,12 +5668,14 @@ async function indexFrisch(ordner) {
   const neu = [];
   for (const o of ordner) {
     try {
+      const beginn = indexTakt;   // wie beim Nachlesen: eine Änderung von hier während des Lesens gilt
       const dir = await S.archiv.getDirectoryHandle(o), nr = K.projektNr(o).nr, { lager, stand } = await lagerLesen(dir, nr);
       if (!lager || lager.kaputt) continue;
       const info = await projektInfo(dir, false);
-      neu.push(await eintragBilden(dir, o, lager, info, stand));
+      neu.push(Object.assign(await eintragBilden(dir, o, lager, info, stand), { _beginn: beginn }));
     } catch (e) { /* bleibt wie im Index */ }
   }
+  for (let i = neu.length - 1; i >= 0; i--) { const b = neu[i]._beginn; delete neu[i]._beginn; if ((indexNeu.get(neu[i].id) || 0) > b) neu.splice(i, 1); }
   neu.forEach(setzeIndexLokal);
   if (neu.length && S.schreiben) nacheinander('index', () => gemeinsamSchreiben('index', { eintraege: neu })).catch(() => {});
   return neu;
@@ -5641,6 +5692,13 @@ function sammelListe() {
 }
 const zielVon = k => k.u ? { u: true, id: k.id } : { ordner: k.projekt.ordner, id: k.id };
 function sammelEntfernen(z) { if (S.sammel) for (const k of [...S.sammel.marks.keys()]) if (k.endsWith('|' + z.id)) S.sammel.marks.delete(k); }
+/** Nach dem Nachlesen: Was nicht mehr fällig ist (z. B. am anderen PC verlängert), ist nicht mehr vorgemerkt – mit Hinweis */
+function vormerkungenPruefen() {
+  if (!S.sammel) return;
+  const l = sammelListe(), alle = alleProben(), weg = [...S.sammel.marks.keys()].filter(key => !l.some(k => k.key === key && !k.sperre));
+  for (const key of weg) S.sammel.marks.delete(key);
+  if (weg.length) toast(weg.map(key => { const k = alle.find(x => x.key === key); return k ? (k.projekt ? k.projekt.nr + ' ' : '') + k.titel : 'Eine Probe'; }).map(esc).join(', ') + ': inzwischen geändert und nicht mehr fällig – Vormerkung entfernt.');
+}
 function einsammelnHtml() {
   const l = sammelListe(), m = S.sammel.marks;
   const nMark = m.size;
@@ -5673,7 +5731,7 @@ async function sammelAktion(a, d) {
   if (a === 'wohin-alle') {
     const w = $('wohinAlle').value, frei = K.text($('wohinAlleFrei').value, 120);
     for (const key of S.sammel.marks.keys()) S.sammel.wohin.set(key, { w, frei });
-    toast(w ? '„' + esc(K.wohinText(w, frei)) + '“ für ' + S.sammel.marks.size + ' markierte Proben gesetzt.' : '„wohin“ für die markierten Proben geleert.'); neuZeichnen(); return;
+    toast(w ? '„' + esc(K.wohinText(w, frei)) + '“ für ' + S.sammel.marks.size + ' markierte Probe' + (S.sammel.marks.size === 1 ? '' : 'n') + ' gesetzt.' : '„wohin“ für die markierten Proben geleert.'); neuZeichnen(); return;
   }
   if (a === 'sammel-abbrechen') { S.sammel.marks.clear(); S.sammel.wohin.clear(); S.sammel.behalten = []; geheZu(''); return; }
   if (a === 'eintragen') return eintragen();
@@ -5734,7 +5792,7 @@ function platzHtml() {
   const pl = platzVon(S.platz.id), l = alleProben().filter(k => k.platz === pl.id && k.status !== 'entsorgt' && k.status !== 'labor').sort(zeileSort);
   return `<div id="meldungen" class="meldungen">${meldungenHtml()}</div>
   ${S.platz.einraeumen ? `<div class="einraeumen" role="status"><span style="flex:1">📥 Einräumen auf ${esc(pl.name)} – jede gescannte Probe kommt auf diesen Platz.</span><button type="button" class="sp-knopf" data-aktion="einraeumen-aus">Fertig</button></div>` : ''}
-  <div class="kopfzeile"><div><h1>${esc(pl.name)}</h1><div class="zahlen"><span class="mono">${esc(pl.code)}</span> · ${l.length} Probe${l.length === 1 ? '' : 'n'} liegen hier${pl.nichtMehr ? ' · nicht mehr benutzt' : ''}</div></div>
+  <div class="kopfzeile"><div><h1>${esc(pl.name)}</h1><div class="zahlen"><span class="mono">${esc(pl.code)}</span> · ${l.length === 1 ? '1 Probe liegt' : l.length + ' Proben liegen'} hier${pl.nichtMehr ? ' · nicht mehr benutzt' : ''}</div></div>
     <button type="button" class="sp-knopf" data-aktion="platz-pruefen">🔍 Diesen Platz prüfen</button>
     <button type="button" class="${S.platz.einraeumen ? 'sp-knopf' : 'sp-knopf sp-knopf-app'}" data-aktion="einraeumen-${S.platz.einraeumen ? 'aus' : 'an'}" aria-pressed="${S.platz.einraeumen}">${S.platz.einraeumen ? 'Einräumen beenden' : 'Proben hier einräumen'}</button></div>
   <p class="leise">Ohne „Proben hier einräumen“ verschiebt ein Scan nie etwas – er öffnet nur die Probe. „Diesen Platz prüfen“ (Inventur) vergleicht nur und bucht nie um.${(S.letzteInv || {})[pl.id] ? ' Zuletzt geprüft ' + monatJahr(S.letzteInv[pl.id]) + '.' : ''}</p>
@@ -5749,13 +5807,18 @@ function platzAktion(a, d) {
 }
 async function verschieben(ziel, nach, warum, rueck) {
   const wer = werPflicht(); if (!wer) return;
-  let von = '';
-  const r = await aendern([ziel], (p, am) => { if (p.platz === nach) return false; von = p.platz || ''; p.plaetze = (p.plaetze || []).concat({ id: K.neueId(), von, nach, wer, warum, am }); p.platz = nach; });
+  let von = '', da = false;
+  const r = await aendern([ziel], (p, am) => {
+    da = !rueck && !!K.nichtGefunden(p); if (p.platz === nach && !da) return false;
+    if (da) p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'gefunden', bei: 'einraeumen', warum, wer, am });   // war „nicht gefunden“ – jetzt ist sie da
+    von = p.platz || ''; if (von !== nach) { p.plaetze = (p.plaetze || []).concat({ id: K.neueId(), von, nach, wer, warum, am }); p.platz = nach; }
+  });
   if (r.fehler.length) { ton(false); toast('Nicht verschoben: ' + r.fehler.map(esc).join(' · '), 'schlecht'); return; }
   if (!r.ok.length) { ton(true); toast(esc(zielTitel(ziel)) + ' liegt schon auf ' + esc(platzName(nach)) + '.'); return; }
   ton(true);
-  if (rueck) { rueck.zurueck = true; toast(esc(zielTitel(ziel)) + ' zurück auf ' + esc(platzName(nach)) + '.'); }
-  else { const e = { i: S.platz.rueck.length + 1, ziel, von, titel: zielTitel(ziel) }; S.platz.rueck.push(e); toast(`${esc(e.titel)} → ${esc(platzName(nach))}`, 'gut', { text: 'rückgängig', tun: () => verschieben(ziel, von, 'rückgängig (Einräumen)', e) }); }
+  if (da && von === nach) toast(`${esc(zielTitel(ziel))} wieder gefunden – liegt auf ${esc(platzName(nach))}.`, 'gut');
+  else if (rueck) { rueck.zurueck = true; toast(esc(zielTitel(ziel)) + ' zurück auf ' + esc(platzName(nach)) + '.'); }
+  else { const e = { i: S.platz.rueck.length + 1, ziel, von, titel: zielTitel(ziel) }; S.platz.rueck.push(e); toast(`${esc(e.titel)} → ${esc(platzName(nach))}${da ? ' · wieder gefunden' : ''}`, 'gut', { text: 'rückgängig', tun: () => verschieben(ziel, von, 'rückgängig (Einräumen)', e) }); }
   neuZeichnen();
 }
 /* ---------- Aufräumtag: Altbestand erfassen (platzweise, Etiketten am Ende in einem Druck) ---------- */
@@ -5799,14 +5862,20 @@ async function aufrAktion(a, d) {
   if (a === 'aufr-weg') { A.zeilen = A.zeilen.filter(z => z.id !== d.id); if (!A.zeilen.length) A.zeilen.push(aufrZeile()); neuZeichnen(); return; }
   if (a === 'aufr-speichern') return aufrSpeichern();
 }
+let aufrLaeuft = false;   // Doppelklick: der zweite Klick zählt nicht, sonst stünde jede Probe zweimal da
 async function aufrSpeichern() {
+  if (aufrLaeuft) return;
+  aufrLaeuft = true;
+  try { await aufrSpeichernJetzt(); } finally { aufrLaeuft = false; }
+}
+async function aufrSpeichernJetzt() {
   const A = S.aufr, wer = werPflicht(); if (!wer) return;
   if (!platzVon(A.platz)) { toast('Bitte zuerst den Regalplatz dieser Proben wählen.', 'schlecht'); return; }
   const namen = await projektOrdner(), zeilen = A.zeilen.filter(z => z.was.trim() || z.ort.trim() || z.projekt.trim() || z.gefunden.trim());
   if (!zeilen.length) { toast('Noch nichts erfasst.'); return; }
   const fehler = [], projekte = new Map(), ohne = [];
-  zeilen.forEach((z, i) => {
-    const n = 'Zeile ' + (i + 1);
+  zeilen.forEach(z => {
+    const n = 'Zeile ' + (A.zeilen.indexOf(z) + 1);   // wie auf dem Bildschirm gezählt, leere Zeilen mit
     if (!z.was.trim()) fehler.push(n + ': „Was“ fehlt');
     const datum = z.unbekannt ? '' : K.ausDe(z.datum); if (!z.unbekannt && !datum) fehler.push(n + ': Datum als TT.MM.JJJJ oder „unbekannt“');
     if (z.unklar) { if (!z.gefunden.trim()) fehler.push(n + ': „Wo gefunden“ fehlt'); else ohne.push(Object.assign({}, z, { datum })); return; }
@@ -5847,7 +5916,9 @@ async function aufrSpeichern() {
   } catch (e) { toast('Nicht alles gespeichert: ' + esc(e.message || e.name) + (druck.length ? ' – ' + druck.length + ' Probe(n) sind schon gespeichert.' : ''), 'schlecht'); }
   if (!druck.length) return;
   druck.sort((a, b) => a.reihe - b.reihe);   // Reihenfolge der Zeilen = Reihenfolge der Etiketten
-  S.aufr.zeilen = [aufrZeile(), aufrZeile(), aufrZeile()];
+  const fertig = new Set(druck.map(d => reihe[d.reihe]));   // nicht Gespeichertes bleibt stehen
+  A.zeilen = A.zeilen.filter(z => !fertig.has(z.id) && (z.was.trim() || z.ort.trim() || z.projekt.trim() || z.gefunden.trim()));
+  while (A.zeilen.length < 3) A.zeilen.push(aufrZeile());
   neuZeichnen();
   druckDialog(druck, true);
 }
@@ -6028,7 +6099,7 @@ async function inventurKorrekturJetzt(prId, art, key) {
       if (lz && lz.imRegal === false) return false;   // 0.3.0: inzwischen ganz beim Labor – fehlt zu Recht
       p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'nichtGefunden', bei: 'inventur', wer, am }); },
     gefunden: (p, am) => { if (!K.nichtGefunden(p)) return false; p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'gefunden', bei: 'inventur', warum: wo, wer, am }); },
-    umbuchen: (p, am) => { if (p.platz === pr.platz || K.entsorgt(p)) return false; p.plaetze = (p.plaetze || []).concat({ id: K.neueId(), von: p.platz || '', nach: pr.platz, wer, warum: wo + ' gefunden', am }); p.platz = pr.platz; },
+    umbuchen: (p, am) => { if (p.platz === pr.platz || K.entsorgt(p)) return false; if (K.nichtGefunden(p)) p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'gefunden', bei: 'inventur', warum: wo, wer, am }); p.plaetze = (p.plaetze || []).concat({ id: K.neueId(), von: p.platz || '', nach: pr.platz, wer, warum: wo + ' gefunden', am }); p.platz = pr.platz; },
     zurueck: (p, am) => { if (!K.entsorgt(p)) return false; p.ereignisse = (p.ereignisse || []).concat({ id: K.neueId(), art: 'entsorgtZurueck', bei: 'inventur', wer, warum: 'doch da – ' + wo + ' gefunden', am }); },
   }[art];
   const r = await aendern([ziel], fn, { labor: art === 'nichtGefunden' });
@@ -6081,13 +6152,13 @@ function inventurHtml() {
       ${st.fehler ? `<button type="button" class="sp-knopf" data-aktion="inv-nochmal" data-pr="${esc(pr.id)}">noch einmal speichern</button>` : ''}</div>${pruefungHtml(pr, true)}</section>`; }).join('');
   const frueher = S.inventuren.filter(x => !(x.inhalt.pruefungen || []).some(p => p.lauf === I.lauf)).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 12);
   return `<div id="meldungen" class="meldungen">${meldungenHtml()}</div>
-  <div class="kopfzeile"><div><h1>Inventur</h1><div class="zahlen">Das Regal Platz für Platz durchgehen: Platz-Code scannen, dann jede Probe auf dem Platz, dann „Platz fertig“. Beim Prüfen wird nie etwas umgebucht – was nicht stimmt, korrigierst du danach mit einem Klick (mit deinem Namen). ${I.fertig.length ? I.fertig.length + ' Platz' + (I.fertig.length === 1 ? '' : 'e') + ' in diesem Durchgang geprüft.' : ''}</div></div></div>
+  <div class="kopfzeile"><div><h1>Inventur</h1><div class="zahlen">Das Regal Platz für Platz durchgehen: Platz-Code scannen, dann jede Probe auf dem Platz, dann „Platz fertig“. Beim Prüfen wird nie etwas umgebucht – was nicht stimmt, korrigierst du danach mit einem Klick (mit deinem Namen). ${I.fertig.length ? I.fertig.length + (I.fertig.length === 1 ? ' Platz' : ' Plätze') + ' in diesem Durchgang geprüft.' : ''}</div></div></div>
   ${oben}${fertig}${liste}
-  ${frueher.length ? `<details class="klapp"><summary>Frühere Inventuren · ${frueher.length}</summary><div class="tab-wrap"><table class="liste"><tbody>${frueher.map(x => `<tr><td class="fett">${de(x.inhalt.tag) || esc(x.name)}</td><td>${esc(nameVon(x.inhalt.wer))}</td><td>${(x.inhalt.pruefungen || []).length} Plätze</td><td><button type="button" class="linkknopf" data-aktion="inv-alt-drucken" data-name="${esc(x.name)}">drucken</button></td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+  ${frueher.length ? `<details class="klapp"><summary>Frühere Inventuren · ${frueher.length}</summary><div class="tab-wrap"><table class="liste"><tbody>${frueher.map(x => `<tr><td class="fett">${de(x.inhalt.tag) || esc(x.name)}</td><td>${esc(nameVon(x.inhalt.wer))}</td><td>${(x.inhalt.pruefungen || []).length} ${(x.inhalt.pruefungen || []).length === 1 ? 'Platz' : 'Plätze'}</td><td><button type="button" class="linkknopf" data-aktion="inv-alt-drucken" data-name="${esc(x.name)}">drucken</button></td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
 }
 function inventurFussHtml() {
   const I = S.inv; if (!I) return '';
-  return `<span class="stand">${I.speichert ? 'speichert …' : I.aktiv ? 'Prüfen: ' + esc(platzName(I.aktiv.platz)) + ' · ' + I.aktiv.scans.length + ' gescannt' : I.fertig.length + ' Platz' + (I.fertig.length === 1 ? '' : 'e') + ' geprüft'} · ${esc(nameVon(I.wer))}</span>`;
+  return `<span class="stand">${I.speichert ? 'speichert …' : I.aktiv ? 'Prüfen: ' + esc(platzName(I.aktiv.platz)) + ' · ' + I.aktiv.scans.length + ' gescannt' : I.fertig.length + (I.fertig.length === 1 ? ' Platz' : ' Plätze') + ' geprüft'} · ${esc(nameVon(I.wer))}</span>`;
 }
 function inventurRechtsHtml() {
   const I = S.inv; if (!I) return '';
@@ -6096,7 +6167,7 @@ function inventurRechtsHtml() {
 }
 function inventurDrucken(prs, kopf) {
   const css = LISTE_CSS + '.inv-teil h3{font-size:10pt;margin:8px 0 3px}.marke-k{font-weight:700}.inv-ok{font-weight:700}button{display:none}';
-  return druckFenster('Inventur ' + kopf, `<h1>Inventur Rückstellproben</h1><p>${esc(kopf)} · ${prs.length} Platz${prs.length === 1 ? '' : 'e'}</p>` +
+  return druckFenster('Inventur ' + kopf, `<h1>Inventur Rückstellproben</h1><p>${esc(kopf)} · ${prs.length} ${prs.length === 1 ? 'Platz' : 'Plätze'}</p>` +
     prs.map(pr => `<h2>${esc(pr.platzName || platzName(pr.platz))} <span style="font-weight:400;font-size:9pt">· ${esc(pr.platzCode || '')} · geprüft ${datumZeit(pr.fertig)} ${uhr(pr.fertig)} · ${esc(nameVon(pr.wer))}</span></h2>${pruefungHtml(pr, false)}`).join('') +
     `<p class="f">LagerKit · Inventur · ${ABSENDER}</p>`, css);
 }
@@ -6275,7 +6346,7 @@ function belegTabelle(b) {
     ${(b.proben || []).map(z => `<tr><td>${esc(z.platz)}</td><td class="m nr">${esc(z.titel)}</td><td>${esc(z.projekt ? z.projekt.titel : 'Herkunft unklar')}</td><td><b>${esc(z.was)}</b>${z.rest ? '<br>Rest von ' + esc(z.rest) : ''}</td><td>${esc(z.ort)}</td><td>${esc(z.genommen)}</td><td>${de(z.bis)}</td>
       <td>${z.hinweise.map(esc).join('<br>')}</td><td><b>${esc(ERGEBNIS[z.ergebnis] || z.ergebnis)}</b>${z.verlaengertBis ? '<br>verlängert bis ' + de(z.verlaengertBis) + (z.warum ? ' – ' + esc(z.warum) : '') : ''}${z.nichtEingetragen ? '<br><i>nicht eingetragen: ' + esc(z.nichtEingetragen) + '</i>' : ''}</td><td>${esc(z.wohin)}</td></tr>`).join('')}</tbody></table>`;
 }
-const belegKopf = (b, name) => `Eingetragen am ${de(b.tag)} um ${uhr(b.am)} von ${esc(b.werName || b.wer)} (${esc(b.wer)}) · ${belegZahl(b)} Proben eingetragen · fester Beleg <code>_LagerKit\\Entsorgungslisten\\${esc(name)}</code> – wird nie geändert`;
+const belegKopf = (b, name) => `Eingetragen am ${de(b.tag)} um ${uhr(b.am)} von ${esc(b.werName || b.wer)} (${esc(b.wer)}) · ${belegZahl(b)} Probe${belegZahl(b) === 1 ? '' : 'n'} eingetragen · fester Beleg <code>_LagerKit\\Entsorgungslisten\\${esc(name)}</code> – wird nie geändert`;
 function belegZeigen(name) {
   const x = S.belege.find(y => y.name === name); if (!x) return;
   const b = x.inhalt;
@@ -6297,8 +6368,12 @@ function scanTaste(e) {
     const c = SCAN.puffer.length >= g.min && SCAN.abstaende.length && (SCAN.abstaende.reduce((a, b) => a + b, 0) / SCAN.abstaende.length) <= g.schnitt && (t - SCAN.letzte) <= g.luecke * 2 ? K.codeLesen(SCAN.puffer) : null;
     if (c) {
       e.preventDefault(); e.stopPropagation();
-      const z = SCAN.ziel, v = SCAN.vorher;
-      if (z && v && document.contains(z)) {   // getippte Zeichen aus dem Feld wieder heraus
+      const v = SCAN.vorher;
+      let z = SCAN.ziel;
+      if (z && !document.contains(z)) z = z.id ? $(z.id) : z.dataset.feld ? document.querySelector(`[data-feld="${z.dataset.feld}"][data-id="${CSS.escape(z.dataset.id || '')}"]`) : z.dataset.wohin != null ? document.querySelector(`[data-wohin="${CSS.escape(z.dataset.wohin)}"]`) : null;   // inzwischen neu gezeichnet
+      if (z && v && z.tagName === 'SELECT') {   // eine Auswahlliste springt beim Scannen auf den passenden Eintrag – zurück auf den alten
+        if (z.value !== v.wert) { z.value = v.wert; z.dispatchEvent(new Event('change', { bubbles: true })); }
+      } else if (z && v) {   // getippte Zeichen aus dem Feld wieder heraus
         z.value = v.wert; if (v.a != null && z.setSelectionRange) try { z.setSelectionRange(v.a, v.b); } catch (x) { /* kein Textfeld */ }
         z.dispatchEvent(new Event('input', { bubbles: true }));
       }
