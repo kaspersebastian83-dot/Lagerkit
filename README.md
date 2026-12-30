@@ -11,6 +11,15 @@ die anderen Apps → LagerKit nimmt den Archivordner, den die Projektzentrale ge
 Plan und Entscheidungen: Projekt-Docs `claude/lagerkit-plan.md` (Abschnitt „Entscheidungen Basti (21.11.2026)“ gilt), Mock-up
 „LagerKit – Mock-up“, Stand: `claude/lagerkit-stand.md`.
 
+## 0.6.0 (30.12.2026) – Zweizeiliger Ort, Nachlesen, Datum in der Zukunft
+
+Drei Vorschläge aus dem Durchgang 0.5.3 (Auftrag Dr. S). Dateiformate unverändert.
+
+- Etikett: Raum/Ort (bzw. „gefunden: …“) läuft über zwei Zeilen. Nur mit Attributen und dem zweizeiligen Hinweis „Asbest nachgewiesen“ zusammen bleibt es bei einer Zeile – der Hinweis geht vor. Was trotzdem nicht passt, meldet wie bisher der Druckdialog. Schon gedruckte Etiketten bleiben gültig.
+- Regalplätze und Einstellungen werden nachgelesen, wenn das Fenster wieder nach vorn kommt, bei „Neu einlesen“ und beim Scan eines unbekannten Regalplatz- oder Blanko-Codes. Angefangene Eingaben bleiben stehen; ist die Datei gerade nicht lesbar, gilt der bisherige Stand.
+- Projektordner werden beim Öffnen der Projektwahl, bei „Ans Labor geben“, im Aufräumtag und beim Scan einer unbekannten R-Nummer nachgelesen.
+- Probenahme in der Zukunft: Hinweis über der Tabelle, am Datumsfeld (Geführte Eingabe, Vorbelegung, Aufräumtag, Blanko „Herkunft unklar“) und im Druckdialog. Nur ein Hinweis, nichts wird gesperrt.
+
 ## 0.5.3 (30.12.2026) – Durchgang: Fehler behoben
 
 Einmal durch alle Ansichten, Dialoge und Ausdrucke geklickt (Auftrag Dr. S). Dateiformate und Bedienwege unverändert.
